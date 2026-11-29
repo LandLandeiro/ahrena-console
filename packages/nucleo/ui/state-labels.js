@@ -1,6 +1,7 @@
 /* The one map of state labels of the /ui (#760), in two columns, Dev and Projeto: a screen asks this module for the words of a
    state and never writes its own (test/api/ui-state-labels.test.ts refuses one written by hand). The mode lives here only, so
-   a screen reads `stateLabel(id)` while it draws and holds no label in a constant (use `stateLabels(...)`). This file imports nothing. */
+   a screen reads `stateLabel(id)` while it draws and holds no label in a constant (use `stateLabels(...)`). This file imports nothing.
+   #753: "Trabalhando" and "Em pausa" replace "Ativa" and "Ociosa" in both columns; the reason of a pause stays beside them. */
 
 /** The two columns, in the order they are offered. */
 export const STATE_MODES = Object.freeze(['dev', 'project']);
@@ -27,7 +28,7 @@ const state = (kind, dev, project = same) => Object.freeze({ kind, dev: Object.f
 const STATES = Object.freeze({
   // #245: the two attention levels.
   blocked: state('needs', ['Precisa de você', 'Precisam de você']),
-  idle: state('paused', ['Ociosa', 'Ociosas']),
+  idle: state('paused', ['Em pausa', 'Em pausa']),
   // #245: why a session is blocked or idle.
   permission: state('permission', ['Pede permissão'], ['Pede sua aprovação']),
   question: state('needs', ['Pergunta'], ['Esperando sua resposta']),
@@ -37,7 +38,7 @@ const STATES = Object.freeze({
   turn_ended: state('paused', ['Sua vez'], ['Esperando sua resposta']),
   interrupted: state('paused', ['Interrompida']),
   first_prompt: state('paused', ['No prompt']),
-  active: state('working', ['Ativa', 'Ativas']),
+  active: state('working', ['Trabalhando', 'Trabalhando']),
   completed: state('completed', ['Concluída', 'Concluídas']),
   abandoned: state('paused', ['Abandonada', 'Abandonadas'], ['Encerrada sem terminar', 'Encerradas sem terminar']),
   queued: state('queued', ['Na fila']),
@@ -80,7 +81,7 @@ export function kindLabel(kind, options) {
   return typeof kind === 'string' && Object.hasOwn(KIND_STATE, kind) ? stateLabel(KIND_STATE[kind], options) : null;
 }
 
-/** "Precisa de você ou ociosa": the filter that takes both levels, built from the two labels. */
+/** "Precisa de você ou em pausa": the filter that takes both levels, built from the two labels. */
 export const needsOrIdleLabel = () => `${stateLabel('blocked')} ou ${stateLabel('idle').toLowerCase()}`;
 
 /**
