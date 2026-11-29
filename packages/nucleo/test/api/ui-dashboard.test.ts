@@ -14,12 +14,25 @@ import { seedPanelScenario, PANEL_SESSION } from '../../src/simulator/panel.ts';
 
 class No {
   filhos: No[] = [];
+  pai: No | null = null;
   append(...nos: (No | string)[]) {
-    for (const n of nos) this.filhos.push(typeof n === 'string' ? new Texto(n) : n);
+    for (const n of nos) {
+      const no = typeof n === 'string' ? new Texto(n) : n;
+      no.pai = this;
+      this.filhos.push(no);
+    }
   }
   replaceChildren(...nos: No[]) {
     this.filhos = [];
     this.append(...nos);
+  }
+  // #765: the screen redraws keeping the nodes that did not change (see dashboard.js `place`).
+  get childNodes(): No[] {
+    return this.filhos;
+  }
+  remove() {
+    if (this.pai) this.pai.filhos = this.pai.filhos.filter((f) => f !== this);
+    this.pai = null;
   }
   get textContent(): string {
     return this.filhos.map((f) => f.textContent).join('');
@@ -61,6 +74,9 @@ class Elemento extends No {
   }
   getAttribute(k: string) {
     return this.atributos.get(k) ?? null;
+  }
+  removeAttribute(k: string) {
+    this.atributos.delete(k);
   }
   addEventListener(tipo: string, f: (e: unknown) => void) {
     this.ouvintes.set(tipo, [...(this.ouvintes.get(tipo) ?? []), f]);
@@ -328,7 +344,9 @@ test('as rotas da tela são as do núcleo', async () => {
 test('a tela e o estilo dela não escrevem cor à mão nem chamam endereço de fora', () => {
   for (const arquivo of ['screens/dashboard.js', 'dashboard.css']) {
     const texto = readFileSync(`${UI_FOLDER}${arquivo}`, 'utf8');
-    assert.doesNotMatch(texto, /#[0-9a-f]{3,8}\b(?![\w-])|rgba?\(|hsla?\(/i, `${arquivo} escreve cor à mão`);
+    // #765: only code is checked for a color, as in ui.test.ts (#750); a comment may carry a pointer such as `#765`.
+    const codigo = texto.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(codigo, /#[0-9a-f]{3,8}\b(?![\w-])|rgba?\(|hsla?\(/i, `${arquivo} escreve cor à mão`);
     assert.doesNotMatch(texto, /https?:\/\//, `${arquivo} chama endereço de fora`);
     assert.doesNotMatch(texto, /innerHTML|style=/, `${arquivo} põe HTML ou estilo inline`);
   }
