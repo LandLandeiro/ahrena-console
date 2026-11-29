@@ -53,9 +53,8 @@ export interface PanelSession {
   reason: AwaitingReason | null;
   urgent: boolean;
   /**
-   * #245, #761: `blocked` ("Precisa de você": `needsYou`, the one rule: the session is stuck until you act, or
-   * its turn ended and awaits the answer, `turn_ended`, "Sua vez") or `idle` ("Ociosa": Esc, a new session at
-   * the prompt), with the reason; `null` when it is not waiting on you and not in error.
+   * #245: `blocked` ("Precisa de você": the session is stuck until you act) or `idle` ("Em pausa": the
+   * turn ended), with the reason; `null` when it is not waiting on you and not in error.
    * `sessionAttention` in api/attention.ts; the old routes leave it out.
    */
   attention: SessionAttention | null;

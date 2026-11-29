@@ -47,11 +47,10 @@ function reasonOf(inbox: Pick<InboxReading, 'status' | 'state' | 'reason'>, r: P
 // #245: the English attention every /ui route answers, one shape for every screen.
 //
 // `attention: { level, reason } | null`:
-// - `level` `blocked` ("Precisa de você" on screen): `needsYou(reason)`, the one rule (#761): the session
-//   is stuck until the person acts (`permission`, `question`, `plan`, `decision`, `error`) or the turn
-//   ended and awaits the answer (`turn_ended`, "Sua vez", the lowest urgency); the `precisa` level above;
-// - `level` `idle` ("Ociosa" on screen): nothing awaits the person, with the reason `interrupted` (Esc)
-//   or `first_prompt` (a new session at the prompt); the `sua-vez` level above;
+// - `level` `blocked` ("Precisa de você" on screen): the session is stuck until the person acts, with
+//   the reason `permission`, `question`, `plan`, `decision` or `error` (the `precisa` level above);
+// - `level` `idle` ("Em pausa" on screen): the turn ended and nothing blocks, with the reason
+//   `turn_ended`, `interrupted` or `first_prompt` (the `sua-vez` level above);
 // - `null`: the session is not waiting on you and not in error (working, delegating, in background,
 //   completed, abandoned).
 // The reason values are the MCP's (`McpAttentionReason`, src/mcp/fleet.ts), so a screen, the tray and an
