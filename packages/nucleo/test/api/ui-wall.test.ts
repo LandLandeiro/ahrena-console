@@ -566,7 +566,7 @@ describe('Mural: a tela montada', () => {
     }
   });
 
-  test('the machine: a remote one always with its name written; this one only when the core knows remotes', async () => {
+  test('the machine: a remote one always with its name written; this one on a card once the core knows remotes, on a row never when comfortable (#754, M7)', async () => {
     const WS = { id: 'ws', label: 'Workstation', state: 'connected' };
     const twoMachines = (machines: unknown[]) => ({
       ...MURAL,
@@ -581,7 +581,7 @@ describe('Mural: a tela montada', () => {
     const marksOf = (raiz: No, id: string) => comClasse(sessionsOf(raiz).find((c) => c.getAttribute('data-session') === id)!, 'mf-mach').map((m) => [m.getAttribute('data-machine-kind'), m.textContent]);
     for (const [machineSet, expectedMarks] of [
       [[{ id: 'local', label: 'Esta máquina', state: 'connected' }], [[], [['remote', 'Workstation']], [], [['remote', 'Workstation']]]],
-      [[{ id: 'local', label: 'Esta máquina', state: 'connected' }, WS], [[['local', 'Esta máquina']], [['remote', 'Workstation']], [['local', 'Esta máquina']], [['remote', 'Workstation']]]],
+      [[{ id: 'local', label: 'Esta máquina', state: 'connected' }, WS], [[['local', 'Esta máquina']], [['remote', 'Workstation']], [], [['remote', 'Workstation']]]],
     ] as const) {
       const { area, sair } = await montarTela(async () => twoMachines([...machineSet]));
       try {
@@ -927,7 +927,7 @@ test('a tela está registrada em /ui/wall, na barra como "Mural ao vivo"', () =>
   const { screen: t } = findScreen('/ui/wall');
   assert.equal(t.id, 'wall');
   assert.equal(t.file, '/ui/screens/wall.js');
-  assert.deepEqual(t.item, { label: 'Mural ao vivo', icon: 'wall', section: 'main' });
+  assert.deepEqual(t.item, { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { label: 'Sua atenção', order: 1 } });
   assert.equal(t.sub, 'Um card por sessão aberta nesta máquina');
 });
 

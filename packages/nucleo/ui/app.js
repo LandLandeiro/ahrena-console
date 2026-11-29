@@ -5,13 +5,15 @@ import { write, read } from './api.js';
 import { startLive } from './live.js';
 import { header } from './dom.js';
 import { error, empty } from './states.js';
-import { findScreen, litItem } from './screens.js';
+import { findScreen, litItem, tabsFor } from './screens.js';
 import { createNav } from './nav.js';
 import { afterWrite, createCounts } from './counts.js';
 import { internalRoute } from './internal-link.js';
 import { createGithubFooter, connectionChanged } from './github-connect.js';
 import { createAppUpdate, appUpdateChanged, hasUpdate } from './app-update.js';
 import { createTheme } from './theme.js';
+import { createModeButton, onModeChange, appMode } from './mode.js';
+import { createScreenTabs } from './screen-tabs.js';
 import { createLiveBlock, LIVE_LABELS } from './live-block.js';
 import { createAccountMenu } from './account-menu.js';
 import { createEscape } from './escape.js';
@@ -36,6 +38,9 @@ const gate = createScreenGate();
 // ---------- Sidebar ----------
 
 let machineCount = null;
+// #754: stopped by you / updating, from the read the sidebar already does; the screens follow it (`ctx.heldMachines`), none reads for it.
+let heldMachines = new Map();
+const heldListeners = new Set();
 
 // One block per section (C1, C24): the everyday screens, then Delivery, Decisions, Machines and Control. The remote
 // machines (issue 178) come from `GET /api/machines` and are added by nav.js (`createNav`).
@@ -45,6 +50,15 @@ const { readMachines, readConnectors, highlight, counter, tag } = createNav({
   onMachines(n) {
     machineCount = n;
     drawLive();
+  },
+  onHeld(held) {
+    heldMachines = held;
+    for (const f of [...heldListeners]) f();
+  },
+  // #754: the arrow of an outdated núcleo is in the account menu in both modes, and its dot is also on the ☰ below 860 px.
+  onCoreOutdated(list) {
+    accountMenu.setCoreOutdated(list);
+    drawer.outdated(list.length > 0);
   },
 });
 // ADR-0028: the Mural tag also goes to the menu button; one read, two places.
@@ -71,9 +85,11 @@ document.addEventListener('click', (ev) => {
 });
 
 createTheme({ button: document.getElementById('theme-button') });
+// #754: the mode (Dev or Projeto) is applied here, before the first screen draws.
+createModeButton({ button: document.getElementById('mode-button') });
 const accountMenu = createAccountMenu({ button: document.getElementById('account-button'), menu: document.getElementById('account-menu') });
-// ADR-0028: the notice and the content are the inert background while the drawer is open; the top bar stays in reach.
-const drawer = createDrawer({ button: document.getElementById('menu-button'), side: document.getElementById('sidebar'), scrim: document.getElementById('scrim'), closeButton: document.getElementById('drawer-close'), background: [document.getElementById('update-notice'), document.getElementById('content')] });
+// ADR-0028: the notice, the tab row (#754) and the content are the inert background while the drawer is open; the top bar stays in reach.
+const drawer = createDrawer({ button: document.getElementById('menu-button'), side: document.getElementById('sidebar'), scrim: document.getElementById('scrim'), closeButton: document.getElementById('drawer-close'), background: [document.getElementById('update-notice'), document.getElementById('screen-tabs'), document.getElementById('content')] });
 createEscape(document, [
   { isOpen: () => appUpdate.isOpen, close: () => (appUpdate.close(), drawLive(), live.focusVersion()) },
   accountMenu,
@@ -84,7 +100,7 @@ createEscape(document, [
 
 let version = null;
 let liveState = { state: 'connecting', error: null, nextAttempt: null };
-const listeners = { change: new Set(), restart: new Set() };
+const listeners = { change: new Set(), restart: new Set(), mode: new Set() };
 
 /**
  * #750: boot reads the shell once, after the first screen has settled (or after 1 s). The first `restart` is the
@@ -151,8 +167,14 @@ startLive({
 
 // ---------- Routing ----------
 
+// #754: the tab row of the merged screens (decision 0029) sits above the screen, outside what a screen redraws.
+const screenTabs = createScreenTabs({ host: document.getElementById('screen-tabs') });
+let openScreenId = null;
+
 let leaving = null;
 let screenFailed = false;
+// #754: the open of a switch of the mode leaves the drawer as it is, so the focus stays on the button that was pressed.
+let keepDrawer = false;
 
 // `route` may carry the query (`/ui/agent-config?tab=skills`): it stays in the URL for the screen to read.
 // `state` goes into the history entry: a screen can tell a navigation from this page apart from a link
@@ -172,7 +194,8 @@ async function open() {
 }
 
 async function showScreen() {
-  drawer.close();
+  if (keepDrawer) keepDrawer = false;
+  else drawer.close();
   leaving?.abort();
   const leave = new AbortController();
   leaving = leave;
@@ -180,12 +203,16 @@ async function showScreen() {
   const found = findScreen(location.pathname);
   if (!found) {
     highlight(null);
+    openScreenId = null;
+    screenTabs.draw(null);
     document.title = 'Ahrena Console';
     area.replaceChildren(empty({ title: 'Página não encontrada', text: `Nada em ${location.pathname}.`, action: { label: 'Ir para o Dashboard', onClick: () => navigate('/ui') } }));
     return;
   }
   const { screen, params } = found;
   highlight(litItem(screen, params));
+  openScreenId = screen.id;
+  screenTabs.draw(tabsFor(screen.id, appMode()));
   document.title = `Ahrena Console · ${screen.title}`;
   if (!screen.file) {
     area.replaceChildren(
@@ -205,7 +232,14 @@ async function showScreen() {
     title: (text) => (document.title = `Ahrena Console · ${text}`),
     onChange: (f) => (listeners.change.add(f), leave.signal.addEventListener('abort', () => listeners.change.delete(f))),
     onRestart: (f) => (listeners.restart.add(f), leave.signal.addEventListener('abort', () => listeners.restart.delete(f))),
+    // #754: a screen that redraws itself on a switch of the mode (the Mural, keeping focus and scroll) asks for it here.
+    onModeChange: (f) => (listeners.mode.add(f), leave.signal.addEventListener('abort', () => listeners.mode.delete(f))),
     liveState: () => liveState.state,
+    // #754: the list of held machines the sidebar reads (`Map(id -> 'stopped' | 'updating')`); the listener leaves with the screen.
+    heldMachines: {
+      get: () => heldMachines,
+      onChange: (f) => (heldListeners.add(f), leave.signal.addEventListener('abort', () => heldListeners.delete(f)), () => heldListeners.delete(f)),
+    },
   };
   try {
     const module = await import(screen.file);
@@ -231,5 +265,12 @@ document.addEventListener('click', (ev) => {
   navigate(route);
 });
 addEventListener('popstate', open);
+// #754: a switch of the mode redraws the current screen; one that follows it by itself keeps its focus and scroll, the others open again (the drawer stays as it is).
+onModeChange(() => {
+  // The Dev-only tabs (Eventos, Orquestração) follow the mode; the open screen keeps its own tab (#754).
+  if (openScreenId) screenTabs.draw(tabsFor(openScreenId, appMode()));
+  if (listeners.mode.size === 0) return ((keepDrawer = true), open());
+  for (const f of [...listeners.mode]) f();
+});
 
 open();

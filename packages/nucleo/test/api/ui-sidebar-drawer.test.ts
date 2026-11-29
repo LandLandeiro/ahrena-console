@@ -186,7 +186,7 @@ describe('issue 750: the markup and the rules of the drawer', () => {
     assert.match(html, /<aside class="cc-side" id="sidebar">/);
     assert.match(html, /<div class="cc-scrim" id="scrim" hidden><\/div>/);
     assert.match(html, /<link rel="stylesheet" href="\/ui\/drawer\.css">/);
-    assert.match(html, /<div class="cc-notice" id="update-notice" hidden><\/div>\s*<main class="cc-main" id="content">/);
+    assert.match(html, /<div class="cc-notice" id="update-notice" hidden><\/div>\s*<div class="cc-tabs-host" id="screen-tabs" hidden><\/div>\s*<main class="cc-main" id="content">/);
   });
 
   test('the top bar and the scrim exist only below 860 px; the drawer slides in and is invisible when closed', () => {
@@ -215,9 +215,33 @@ describe('issue 750: the markup and the rules of the drawer', () => {
 
   test('app.js builds the drawer with the column as the background and puts it in the Escape order', () => {
     assert.match(app, /createDrawer\(\{/);
-    assert.match(app, /background: \[document\.getElementById\('update-notice'\), document\.getElementById\('content'\)\]/);
+    assert.match(app, /background: \[document\.getElementById\('update-notice'\), document\.getElementById\('screen-tabs'\), document\.getElementById\('content'\)\]/);
     assert.doesNotMatch(app, /background: \[[^\]]*\.cc-col/, 'the top bar stays out of the inert set: the menu button is still reachable');
     assert.match(app, /createEscape\(document, \[\s*\{ isOpen: \(\) => appUpdate\.isOpen[^\]]*accountMenu,\s*drawer,\s*\]\)/);
+  });
+});
+
+describe('#754: the tab row is part of the inert background', () => {
+  test('app.js puts the tab row, between the notice and the content, in the background of the drawer', () => {
+    const list = /createDrawer\(\{[^}]*background: \[([^\]]*)\]/.exec(app)?.[1] ?? '';
+    for (const id of ['update-notice', 'screen-tabs', 'content']) assert.match(list, new RegExp(`document\\.getElementById\\('${id}'\\)`), id);
+    assert.ok(html.includes('id="screen-tabs"'), 'the host exists in the page');
+  });
+
+  test('opening the drawer makes the host of the tabs inert, and closing gives it back', () => {
+    const button = new ElementoFalso('button');
+    const side = new ElementoFalso('aside');
+    const first = new ElementoFalso('a');
+    side.append(first);
+    const scrim = new ElementoFalso('div');
+    const closeButton = new ElementoFalso('button');
+    const [notice, tabs, content] = [new ElementoFalso('div'), new ElementoFalso('div'), new ElementoFalso('main')];
+    const media = { matches: true, addEventListener: () => {} };
+    createDrawer({ button, side, scrim, background: [notice, tabs, content], closeButton, count: null, media });
+    button.click();
+    assert.equal(tabs.inert, true);
+    button.click();
+    assert.equal(tabs.inert, false);
   });
 });
 
@@ -364,7 +388,7 @@ describe('#750: the waiting count on the menu button', () => {
   });
 
   test('the markup: the tag is the yellow one of the bar, hidden from the name; the button is named Menu', () => {
-    assert.match(html, /<span class="cc-nav-tag" data-tone="waiting" aria-hidden="true" hidden><\/span>\s*<\/button>/);
+    assert.match(html, /<span class="cc-nav-tag" data-tone="waiting" aria-hidden="true" hidden><\/span>\s*(<span class="cc-ibtn-dot" aria-hidden="true" hidden><\/span>\s*)?<\/button>/);
     const shell = readFileSync(`${UI_FOLDER}shell.css`, 'utf8');
     assert.match(shell, /\.cc-nav-tag\[data-tone="waiting"\] \{ color: var\(--status-waiting-text\); background: var\(--status-waiting-badge\);/);
   });
