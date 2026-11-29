@@ -98,16 +98,17 @@ O Analytics tem duas abas, que são a mesma tela: em `screens.js`, a entrada `an
 1. Crie `ui/screens/<name>.js` exportando `mount(area, ctx)`:
 
    ```js
-   import { header } from '../dom.js';
+   import { header, setHeaderSub } from '../dom.js';
    import { loading, empty, error } from '../states.js';
 
    export async function mount(area, ctx) {
-     const head = header({ icon: 'sessions', title: 'Sessões', sub: '…' });
+     const head = header({ icon: 'sessions', title: 'Itens', sub: null }); // a subtitle says the state now (setHeaderSub, after the read), or there is none
      area.replaceChildren(head, loading());
      async function draw() {
        try {
          const data = await ctx.read('/api/...');
-         area.replaceChildren(head, data.length ? list(data) : empty({ title: 'Nenhuma sessão ainda', text: '…' }));
+         setHeaderSub(head, data.length ? `${data.length} ${data.length === 1 ? 'item espera' : 'itens esperam'} você.` : null);
+         area.replaceChildren(head, data.length ? list(data) : empty({ title: 'Nenhum item ainda', text: '…' }));
        } catch (e) {
          if (e.name === 'AbortError') return;
          area.replaceChildren(head, error({ text: e.message, retry: draw }));
