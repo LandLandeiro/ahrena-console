@@ -552,7 +552,7 @@ describe('Sessões with every machine (C45, C48)', () => {
     return { f, area, cleanup };
   }
 
-  test('with only this machine: the status pills where they were, no Máquina, no Status label, no tag', async () => {
+  test('with only this machine: the status pills where they were, no Máquina filter, no Estado label, no tag', async () => {
     setUrl('/ui/sessions');
     const { f, area, cleanup } = await mountSessions(() => list([row('s1', { machine: { id: 'local', label: 'Esta máquina' } })], onlyLocal));
     assert.match(f.routes[0]!, /^\/api\/sessions\?.*&machine=all$/);
@@ -573,7 +573,7 @@ describe('Sessões with every machine (C45, C48)', () => {
       assert.match(f.routes[0]!, /status=active.*&machine=all$/);
       const machineRow = one(area, '.sessions-machine-row')!;
       assert.ok(one(machineRow, '.mf-filter'));
-      assert.equal(texto(one(machineRow, '.sessions-filter-label')), 'Status');
+      assert.equal(texto(one(machineRow, '.sessions-filter-label')), 'Estado');
       assert.ok(one(machineRow, '.seg'), 'the status pills moved into the row');
       assert.equal(one(area, '.sub'), null, '#766: the numbers are in the filter; Sessões has only its title');
       const rows = all(area, 'tr.session-row');
@@ -665,13 +665,21 @@ describe('Histórico, Feed and Dashboard with every machine (C47)', () => {
     }
   });
 
-  test('Dashboard: with Todas, the numbers say how many are the remote\'s; with one machine chosen, they do not', () => {
-    const numbers = { sessions: { total: 15, active: 3, blocked: 5, idle: 0 }, agents: { active: 4, sessions: 4 }, subagents: { active: 0, sessions: 0 }, events: { today: 0, lastHour: 0, total: 0 }, cost: { usd: 1, days: 30, unpriced: [] } };
-    const byMachine = [{ id: 'local', numbers: { sessions: { total: 12 }, agents: { active: 3 } } }, { id: 'ws', numbers: { sessions: { total: 3 }, agents: { active: 1 } } }];
-    const c = dashboard.cards(numbers, { byMachine, machines: mf.normalizeMachines(machinesUp) });
-    assert.equal(c[0].sub, '3 na Workstation · 5 precisam de você');
-    assert.equal(c[1].sub, 'em 4 sessões · 1 na Workstation');
-    assert.equal(dashboard.cards(numbers)[0].sub, '5 precisam de você');
+  test('Dashboard: with Todas, "Trabalhando agora" says how many are the remote\'s; with one machine chosen, it does not', async () => {
+    setUrl('/ui');
+    const numbers = { sessions: { total: 15, active: 4, blocked: 5, idle: 0 }, agents: { active: 4, sessions: 4 }, subagents: { active: 0, sessions: 0 }, events: { today: 0, lastHour: 0, total: 0 }, cost: { usd: 1, days: 30, unpriced: [] } };
+    const byMachine = [{ id: 'local', numbers: { sessions: { total: 12, active: 3 } } }, { id: 'ws', numbers: { sessions: { total: 3, active: 1 } } }];
+    assert.equal(dashboard.workingNote(byMachine, mf.normalizeMachines(machinesUp)), '1 na Workstation');
+    assert.equal(dashboard.workingNote([], mf.normalizeMachines(machinesUp)), '');
+    const f = context((route) => (route.startsWith('/api/dashboard') ? { numbers, agents: [], activity: [], machines: machinesUp, byMachine } : { items: [] }));
+    const area = new ElementoFalso('main');
+    const cleanup = await dashboard.mount(area, f.ctx);
+    try {
+      assert.equal(texto(one(area, '[data-card="working-now"]')), 'Trabalhando agora 4 sessões 1 na Workstation');
+    } finally {
+      cleanup();
+      f.leave.abort();
+    }
   });
 
   test('Dashboard: the recent activity row of a remote session has only the icon, and opens the remote Detail', async () => {
@@ -794,8 +802,10 @@ describe('the Detail of a remote session (C49)', () => {
     const stop = await detail.mount(area, f.ctx);
     try {
       await until(() => !!one(area, '.sm-compose'), 'the compose box');
-      assert.deepEqual(f.routes, ['/api/sessions/s1?machine=ws', '/api/sessions/s1/conversation?machine=ws']);
-      assert.match(texto(one(area, '.sd-pills')), /Workstation$/, 'the machine chip');
+      /* #759: the header reads the plan (`/agents`, a route the screen already reads) for "2 de 5" and the plan card, with the machine too. */
+      await until(() => f.routes.includes('/api/sessions/s1/agents?machine=ws'), 'the plan read');
+      assert.deepEqual([...f.routes].sort(), ['/api/sessions/s1/agents?machine=ws', '/api/sessions/s1/conversation?machine=ws', '/api/sessions/s1?machine=ws']);
+      assert.match(texto(one(area, '.sd-meta')), /Workstation/, 'the machine, on the meta line of the header');
       assert.match(texto(one(area, '.sd-source')), /^Lida do núcleo da Workstation, pelo túnel · há \d+ s$/);
       const open = one(area, '.sd-open button')!;
       assert.equal(open.getAttribute('aria-disabled'), 'true');

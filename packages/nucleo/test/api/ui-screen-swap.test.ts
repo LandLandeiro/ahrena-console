@@ -249,7 +249,7 @@ describe('Each screen has its own shape (#765, M1)', () => {
     assert.ok(skeleton('sessions').querySelectorAll('.sk-row').length >= 8);
     assert.equal(skeleton('wall').querySelectorAll('.sk-card').length, 6);
     assert.equal(skeleton('kanban').querySelectorAll('.sk-column').length, 4);
-    assert.equal(skeleton('dashboard').querySelectorAll('.sk-stat').length, 6);
+    assert.equal(skeleton('dashboard').querySelectorAll('.sk-stat').length, 3);
     const detail = skeleton('session-detail');
     assert.ok(detail.querySelector('.sk-head'));
     assert.ok(detail.querySelector('.sk-notice'));
@@ -291,7 +291,7 @@ describe('The shell uses the swap (#765)', () => {
     assert.doesNotMatch(ui('screen-swap.js'), /aria-busy|data-swap-ready/);
   });
   test('a screen that does not exist leaves no ghost behind', () => {
-    const lost = app.slice(app.indexOf('if (!found) {'), app.indexOf('const { screen, params } = found;'));
+    const lost = app.slice(app.indexOf('function showNotFound() {'), app.indexOf('function showUnbuilt('));
     assert.match(lost, /swap\.settle\(\)/);
   });
 });
