@@ -9,6 +9,12 @@ instalarDomFalso();
 Object.assign(globalThis, { location: { origin: 'http://127.0.0.1:4317', pathname: '/ui/work', search: '' }, history: { state: null, replaceState: () => {}, pushState: () => {} } });
 
 // @ts-expect-error: browser module, plain JavaScript
+const queueState = await import('../../ui/screens/work-board-queue-state.js');
+// @ts-expect-error: idem
+const boardState = await import('../../ui/screens/work-board-state.js');
+// @ts-expect-error: idem
+const panel = await import('../../ui/screens/work-board-issue-panel.js');
+// @ts-expect-error: idem
 const parts = await import('../../ui/screens/work-board-parts.js');
 // @ts-expect-error: idem
 const plan = await import('../../ui/screens/work-board-plan.js');
@@ -86,5 +92,39 @@ describe('#754 Quadro in Projeto', () => {
     assert.ok(button, 'Reconectar stays in the stale band');
     button!.click();
     assert.equal(reconnected, 1);
+  });
+
+  test('the level switch drops "Plano de execução" even when the read offers it, and a plan level in the link falls back to Item', () => {
+    mode('project');
+    const offered = ['initiative', 'epic', 'item', 'plan'];
+    assert.deepEqual(all(parts.levelSwitch({ levels: offered }), '.wb-level').map((b) => texto(b)), ['Iniciativa', 'Etapa', 'Item']);
+    const fresh = boardState.initialState('?level=plan');
+    assert.equal(fresh.filters.level, 'item');
+    assert.equal(fresh.navigation, 'replace');
+    mode('dev');
+    assert.equal(all(parts.levelSwitch({ levels: offered }), '.wb-level').length, 4);
+    assert.equal(boardState.initialState('?level=plan').filters.level, 'plan');
+  });
+
+  test('"sessão" reads "conversa" in the notice, the open action, the failure, the plan hint and the refusals', () => {
+    const live = { number: 7, type: 'story', column: 'running', plan: { steps: 3 }, sessions: { count: 1, state: 'working', ids: ['s1'] } };
+    const readAll = () => [
+      texto(run.runNotice({ number: 7, opened: 'desktop' })),
+      texto(run.runNotice({ number: 7, opened: 'terminal' })),
+      texto(run.cardRunParts(live, { onOpenSession: () => {} }).actions as ElementoFalso),
+      all(run.cardRunParts(live, { onOpenSession: () => {} }).actions as ElementoFalso, 'button')[0]!.getAttribute('aria-label'),
+      texto(run.cardRunParts({ number: 7, type: 'story', column: 'queued', plan: { steps: 3 }, runFailure: {} }, { onRun: () => {} }).note as ElementoFalso),
+      texto(plan.planConfirm({ repo: 'acme/pagamentos', number: 7, replan: true })),
+      queueState.factRefusal('running'),
+      queueState.factRefusal('blocked'),
+      texto(panel.issuePanel({ card: { number: 7, type: 'story', title: 'x' }, issue: { number: 7, title: 'x', plan: { steps: [] }, pullRequest: null } })),
+    ].join(' | ');
+    mode('dev');
+    assert.match(readAll(), /Sessão da Athena abrindo/);
+    assert.match(readAll(), /sessão/);
+    mode('project');
+    const text = readAll();
+    assert.match(text, /Conversa da Athena abrindo/);
+    assert.doesNotMatch(text, /[Ss]essão|[Ss]essões/);
   });
 });
