@@ -395,3 +395,30 @@ describe('issue 750: the machine count of the note', () => {
     assert.deepEqual(heard, [2]);
   });
 });
+
+describe('#754: the foot never cuts the name or the state', () => {
+  const css = readFileSync(`${UI_FOLDER}shell.css`, 'utf8');
+  const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.\\[\\]="()>:+-]/g, '\\$&')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
+
+  test('the state sits on a second row below the name, across the width left by the avatar', () => {
+    assert.match(rule('.cc-me'), /display: grid/);
+    assert.match(rule('.cc-me-text'), /display: contents/);
+    assert.match(rule('.cc-gh'), /grid-row: 2/);
+    assert.match(rule('.cc-gh'), /grid-column: 2 \/ -1/);
+  });
+
+  test('neither the name nor the state is ellipsised or kept on one line; they wrap instead', () => {
+    for (const selector of ['.cc-gh', '.cc-gh .cc-gh-name', '.cc-gh-state', '.cc-me-text b']) {
+      const body = rule(selector);
+      assert.doesNotMatch(body, /text-overflow:\s*ellipsis/, selector);
+      assert.doesNotMatch(body, /white-space:\s*nowrap/, selector);
+    }
+    assert.match(rule('.cc-gh'), /flex-wrap: wrap/);
+  });
+
+  test('the three buttons stay together on the first row, 28 px each (24 px target rule)', () => {
+    assert.match(rule('.cc-me'), /grid-template-columns: 32px minmax\(0, 1fr\) repeat\(3, 28px\)/);
+    assert.match(rule('.cc-ibtn'), /width: 28px/);
+    assert.match(rule('.cc-ibtn'), /height: 28px/);
+  });
+});
