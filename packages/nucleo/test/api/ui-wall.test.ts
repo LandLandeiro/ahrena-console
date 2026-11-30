@@ -389,10 +389,10 @@ describe('Mural: a tela montada', () => {
       assert.equal(comClasse(permissionCard!, 'wall-ask')[0]!.textContent, 'Bash: npm run migrate');
       assert.equal(comClasse(permissionCard!, 'wall-ask')[0]!.getAttribute('title'), 'Bash: npm run migrate');
       assert.equal(comClasse(permissionCard!, 'open-button').length, 0, 'target none: no button, the title link still opens the Detail');
-      assert.equal(comClasse(permissionCard!, 'wall-foot').length, 0, 'no plan, no usage and no machine: no foot');
+      assert.deepEqual(comClasse(permissionCard!, 'wall-foot').map((f) => f.children.map((c) => c.getAttribute('class'))), [['wall-repo']], 'no plan, no usage and no machine: the foot holds the repository only (#754)');
 
       assert.equal(comClasse(errorCard!, 'state-tag')[0]!.getAttribute('data-state-kind'), 'error');
-      assert.match(comClasse(errorCard!, 'wall-foot')[0]!.textContent, /^Uso da conversa 96%$/);
+      assert.match(comClasse(errorCard!, 'wall-foot')[0]!.textContent, /^projeto-exemploUso da conversa 96%$/, 'the repository, then the usage');
       assert.ok(comClasse(errorCard!, 'wall-bar')[0]!.classes.includes('wall-high'));
       assert.deepEqual([comClasse(errorCard!, 'wall-bar')[0]!.getAttribute('value'), comClasse(errorCard!, 'wall-bar')[0]!.getAttribute('max')], ['96', '100']);
 
