@@ -1,5 +1,5 @@
-// #754: "Uso e custo" is "Custo" in Projeto: the screen title, the headings and the tabs say Custo; tokens, models, tools and events are hidden, and the
-// cost by period and by project stays. Dev keeps its numbers. Synthetic data only.
+// #754: "Uso e custo" in Essencial says the same words as in Completo (the title, the headings and the tabs); tokens, models, tools and events are hidden, and the
+// cost by period and by project stays. Completo keeps its numbers. Synthetic data only.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import { ElementoFalso, instalarDomFalso, texto } from './fake-dom.ts';
@@ -43,10 +43,10 @@ async function open(tab?: string) {
   return { area, titles, close: () => (stop?.(), leave.abort()) };
 }
 
-describe('#754 Custo in Projeto', () => {
+describe('#754 Uso e custo in Essencial', () => {
   beforeEach(() => mode('dev'));
 
-  test('Dev keeps the title Analytics, the tokens, the tools and the models', async () => {
+  test('Completo keeps the title Analytics, the tokens, the tools and the models', async () => {
     const o = await open();
     const body = texto(o.area);
     assert.match(body, /Analytics/);
@@ -60,35 +60,35 @@ describe('#754 Custo in Projeto', () => {
     c.close();
   });
 
-  test('the overview says Custo, with no tokens, tools, events, models or cache, and keeps the cost and the sessions as conversations', async () => {
+  test('the overview keeps the title of Completo, with no tokens, tools, events, models or cache, and keeps the cost and the sessions', async () => {
     mode('project');
     const o = await open();
     const body = texto(o.area);
-    assert.deepEqual(o.titles, ['Custo']);
-    assert.match(texto(all(o.area, 'h1')[0]!), /^Custo/);
-    assert.doesNotMatch(body, /Analytics|Uso e custo|Tokens|Ferramentas|Eventos|modelo|Opus|cache|Bash/i);
-    assert.doesNotMatch(body, /[Ss]ess(ão|ões)/);
+    assert.deepEqual(o.titles, ['Analytics']);
+    assert.match(texto(all(o.area, 'h1')[0]!), /^Analytics/);
+    assert.doesNotMatch(body, /Tokens|Ferramentas|Eventos|modelo|Opus|cache|Bash/i);
+    assert.doesNotMatch(body, /[Cc]onversas/);
     assert.match(body, /US\$/);
-    assert.match(body, /Conversas/);
+    assert.match(body, /Sessões/);
   });
 
   test('the cost tab keeps the cost by day and by project, and has no model, cache or price table', async () => {
     mode('project');
     const c = await open('cost');
     const body = texto(c.area);
-    assert.deepEqual(c.titles, ['Custo']);
+    assert.deepEqual(c.titles, ['Analytics · Custo']);
     assert.match(body, /Custo por dia/);
     assert.match(body, /Por projeto/);
     assert.match(body, /motor-de-regras/);
-    assert.doesNotMatch(body, /Analytics|Por modelo|Opus|Cache|modelos? sem tabela|Sem preço/);
+    assert.doesNotMatch(body, /Por modelo|Opus|Cache|modelos? sem tabela|Sem preço/);
     assert.match(body, /Parte do custo não tem preço/, 'a partial total says so, with no model name');
     assert.doesNotMatch(body, /modelo-novo/);
   });
 
-  test('the tabs of the screen: Visão geral, Custo and Entregas, named for the screen in the aria-label', async () => {
+  test('the tabs of the screen: Visão geral, Custo and Entregas, named as in Completo in the aria-label', async () => {
     mode('project');
     const o = await open();
     const nav = all(o.area, '.an-tabs')[0]!;
-    assert.equal(nav.getAttribute('aria-label'), 'Abas do Custo');
+    assert.equal(nav.getAttribute('aria-label'), 'Abas do Analytics');
   });
 });

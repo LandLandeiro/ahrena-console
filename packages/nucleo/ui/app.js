@@ -5,7 +5,7 @@ import { write, read } from './api.js';
 import { startLive } from './live.js';
 import { header } from './dom.js';
 import { error, empty } from './states.js';
-import { findScreen, litItem, SCREENS, screenSub, screenTitle, tabsFor } from './screens.js';
+import { findScreen, litItem, routeAfterModeSwitch, SCREENS, screenSub, screenTitle, tabsFor } from './screens.js';
 import { createNav } from './nav.js';
 import { afterWrite, createCounts } from './counts.js';
 import { internalRoute } from './internal-link.js';
@@ -317,7 +317,13 @@ document.addEventListener('click', (ev) => {
 });
 addEventListener('popstate', open);
 // #754: a switch of the mode redraws the current screen; one that follows it by itself keeps its focus and scroll, the others open again (the drawer stays as it is).
-onModeChange(() => {
+onModeChange((mode) => {
+  // #754: the screen open stays open; only a switch to Essencial on a screen it does not offer goes back to the Mural.
+  const away = routeAfterModeSwitch(mode, location.pathname);
+  if (away) {
+    keepDrawer = true;
+    return navigate(away);
+  }
   // The Dev-only tabs (Eventos, Orquestração) follow the mode; the open screen keeps its own tab (#754).
   if (openScreenId) screenTabs.draw(tabsFor(openScreenId, appMode()));
   // #754: opening again redraws the screen with the new words; the scroll and the focused control of the old draw come back (ADR-0028).

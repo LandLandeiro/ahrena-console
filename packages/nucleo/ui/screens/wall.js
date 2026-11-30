@@ -13,9 +13,8 @@ import { agentMonogram } from '../agent-monogram.js';
 import { openAction } from '../open-action.js';
 import { newSessionButton } from '../new-session.js';
 import { displayButton } from '../display-panel.js';
-import { displayMode, getDisplay, onDisplayChange } from '../display.js';
+import { displayDefaults, displayMode, getDisplay, onDisplayChange } from '../display.js';
 import { machineShown, techLine } from '../wall-display.js';
-import { words } from '../words.js';
 import { clockOf, countsOf, duoCells, sectionOf, sectionsOf, summaryOf, summaryText } from '../wall-sections.js';
 import { liveChanges, snapshotOf } from '../wall-live.js';
 import { createNotices } from '../wall-notices.js';
@@ -217,6 +216,9 @@ const techOf = (c, view) => {
   return text ? el('p', { class: 'wall-tech', 'data-line': 'tech', title: text }, text) : null;
 };
 
+// ADR-0029, issue 754: the repository of the session (the folder the core names `project`), in both modes; `null` without one.
+const repoOf = (c) => (clean(c.project) ? el('span', { class: 'wall-repo', title: c.project }, c.project) : null);
+
 // ADR-0028: what the keyboard can be on, by session key: the link and the open button; a redraw puts the focus back by it.
 function spotsOf(nest, key, link, action, see = null) {
   nest.spot('link', key, link);
@@ -256,7 +258,7 @@ function card(c, write, nest, known, mono, view) {
   const link = el('a', { class: 'wall-tt wall-link', href: v.href, title: v.title, 'data-session': v.id, 'data-key': v.key }, v.title);
   const action = openAction({ id: v.id, open: v.open, machine: v.machine }, { size: 'small', write, machine: v.machine?.label ?? null, primary: true, label: v.actionLabel, reveal: true, className: opened ? 'open-beside' : null });
   // ADR-0028, issue 751: a card that cannot open still goes somewhere: "Ver sessão" is a link to the Detail, drawn as the primary button.
-  const see = action ? null : el('a', { class: 'btn primary md wall-see', href: v.href, 'data-see': v.key }, words(SEE_SESSION));
+  const see = action ? null : el('a', { class: 'btn primary md wall-see', href: v.href, 'data-see': v.key }, SEE_SESSION);
   spotsOf(nest, v.key, link, action, see);
   const node = el(
     'div',
@@ -266,7 +268,7 @@ function card(c, write, nest, known, mono, view) {
     action || see || choices.length ? el('div', { class: 'wall-act' }, ...answerButtons(choices, (choice, button) => view.answer(c, choice, button)), action ?? see, displayMode() === 'dev' ? keyHint(choices) : null) : null,
     ...tree(c, summary, opened, nest),
     techOf(c, view),
-    foot(v, machineOf(c, known, view, 'card'), view.show),
+    foot(v, machineOf(c, known, view, 'card'), view.show, repoOf(c)),
   );
   node.addEventListener('mouseenter', () => view.hover(v.key));
   node.addEventListener('mouseleave', () => view.hover(null, v.key));
@@ -294,7 +296,7 @@ function row(c, write, nest, known, mono, view, place = '') {
       'div',
       { class: `wall-main${showMono ? '' : ' wall-main-solo'}` },
       showMono ? agentMonogram(v.agent) : null,
-      el('div', { class: 'wall-text' }, titleLine(link, parentTitle), view.show.phrase && v.phrase ? el('span', { class: `wall-phrase${working ? ' wall-phrase-work' : ''}`, title: v.phrase }, v.phrase) : null, techOf(c, view)),
+      el('div', { class: 'wall-text' }, titleLine(link, parentTitle), view.show.phrase && v.phrase ? el('span', { class: `wall-phrase${working ? ' wall-phrase-work' : ''}`, title: v.phrase }, v.phrase) : null, repoOf(c), techOf(c, view)),
       el(
         'div',
         { class: 'wall-side' },
@@ -395,14 +397,16 @@ function parkedBand(parked, opened, { toggle, more, spot }) {
   );
 }
 
-function foot(v, machine, show) {
+function foot(v, machine, show, repo = null) {
   const failed = v.state.kind === 'error';
   const step = show.plan && v.plan && !failed ? v.plan : null;
   const parts = [
+    repo,
     step ? el('span', { class: 'wall-num', 'data-foot': 'step' }, step.label) : null,
     step ? bar({ tipo: 'plan', valor: step.step, max: step.total, rotulo: step.label }) : null,
     v.usage ? el('span', { class: `wall-num${v.usage.high ? ' wall-over' : ''}`, 'data-foot': 'usage' }, v.usage.label) : null,
-    v.usage && !step ? bar({ tipo: 'context', valor: v.usage.pct, max: 100, alto: v.usage.high, rotulo: v.usage.label }) : null,
+    // ADR-0029, issue 754: Essencial says the sentence of the warning and draws no bar, which would show the number.
+    v.usage && !step && displayMode() !== 'project' ? bar({ tipo: 'context', valor: v.usage.pct, max: 100, alto: v.usage.high, rotulo: v.usage.label }) : null,
     machine,
   ].filter(Boolean);
   return parts.length ? el('div', { class: 'wall-foot' }, ...parts) : null;
@@ -480,7 +484,18 @@ export async function mount(area, ctx) {
     lead.textContent = parts.lead;
     rest.textContent = parts.rest ? ` ${parts.rest}` : '';
   }
-  const head = el('div', { class: 'wall-top' }, el('div', { class: 'wall-top-text' }, el('h1', { class: 'wall-title' }, 'Mural ao vivo'), summary), el('div', { class: 'wall-top-act' }, shortcuts.node, displayButton({ onChange: () => draw() }), newSessionButton({ read: ctx.read, write: ctx.write })), notices.node);
+  // ADR-0029, issue 754: the Exibir panel brings the technical fields back, so Essencial does not draw it; the mode is read at every draw.
+  const exibir = displayButton({ onChange: () => draw() });
+  const newSession = newSessionButton({ read: ctx.read, write: ctx.write });
+  const actions = el('div', { class: 'wall-top-act' }, shortcuts.node, exibir, newSession);
+  let exibirDrawn = true;
+  const syncExibir = () => {
+    const want = displayMode() !== 'project';
+    if (want === exibirDrawn) return;
+    exibirDrawn = want;
+    actions.replaceChildren(...(want ? [shortcuts.node, exibir, newSession] : [shortcuts.node, newSession]));
+  };
+  const head = el('div', { class: 'wall-top' }, el('div', { class: 'wall-top-text' }, el('h1', { class: 'wall-title' }, 'Mural ao vivo'), summary), actions, notices.node);
   // Issue 243 (C46), ADR-0028: the machine menu sits at the end of the row of the state filter.
   const machines = createMachineFilter(ctx, { onChange: () => ((wall = null), (seen = null), draw(), read()), reread: () => read(), onLayout: () => draw(), menu: { itemsOf: (b) => b.cards ?? [] }, fallbackFocus: () => buttons.get(filter) });
   const segs = el('div', { class: 'wall-segs' }, selector, machines.row);
@@ -632,7 +647,7 @@ export async function mount(area, ctx) {
     const held = { toggled, popover, key: holder ? (holder.getAttribute('data-key') ?? holder.getAttribute('data-session')) : null };
     const fresh = [];
     const nodes = build(fresh);
-    area.setAttribute('data-wall-density', getDisplay().density);
+    area.setAttribute('data-wall-density', displayMode() === 'project' ? displayDefaults('project').density : getDisplay().density);
     place(nodes);
     if (area.scrollTop !== top) area.scrollTop = top;
     const target = focusTarget(was, held, fresh);
@@ -641,6 +656,7 @@ export async function mount(area, ctx) {
   }
 
   function build(fresh) {
+    syncExibir();
     if (!wall) {
       say(null);
       for (const n of numbers.values()) n.textContent = '';
@@ -672,7 +688,9 @@ export async function mount(area, ctx) {
     };
     const known = machines.hasRemotes();
     // ADR-0029, issue 754: the Exibir choice of the current mode, read at every draw.
-    const view = { ...getDisplay(), mode: displayMode(), moved, answer, hover, canAnswer: typeof ctx.answer === 'function' };
+    const shown = getDisplay();
+    // ADR-0029, issue 754: Essencial has no Exibir panel, so it draws from the mode's defaults (the step and the machine on; no model, cost, usage or branch), whatever its stored choice says.
+    const view = { ...shown, ...(displayMode() === 'project' ? displayDefaults('project') : {}), mode: displayMode(), moved, answer, hover, canAnswer: typeof ctx.answer === 'function' };
     // ADR-0028, issue 751: the monogram paints an identity, so it shows only when the sessions drawn, in every section, have two or more agents.
     const mono = new Set(cards.map(agentOf)).size > 1;
     const by = sectionsOf(cards);
@@ -716,7 +734,7 @@ export async function mount(area, ctx) {
       ? el('div', { class: 'wall-body' }, ...sections)
       : machines.chosenDown()
         ? null
-        : empty({ icon: 'wall', title: words(f.vazio), text: filter === 'all' ? words(`Abra uma sessão do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'any' }) : 'nesta máquina'} e ela aparece aqui.`) : 'Troque o filtro para ver as outras.' });
+        : empty({ icon: 'wall', title: f.vazio, text: filter === 'all' ? `Abra uma sessão do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'any' }) : 'nesta máquina'} e ela aparece aqui.` : 'Troque o filtro para ver as outras.' });
     // The band is part of "Todas": the other filters are about the cards.
     const parked = filter === 'all' ? parkedBand(wall.parked, parkedOpen, { toggle: () => ((parkedOpen = !parkedOpen), draw()), more: () => ((moreFrom = new Set(spots.filter((x) => x.kind === 'parked').map((x) => x.id))), (parkedLimit = PARKED_MAX), read()), spot: nest.spot }) : null;
     return [head, segs, ...machines.parts(), band, body, parked].filter(Boolean);

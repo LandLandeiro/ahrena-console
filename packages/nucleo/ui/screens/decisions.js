@@ -3,7 +3,7 @@
 // (src/api/decisions-ui.ts); Confirmar, Descartar e Promover escrevem por `escrever()` (api.js).
 
 import { header, el, icon } from '../dom.js';
-import { inProject, words } from '../words.js';
+import { inProject } from '../state-labels.js';
 import { loading, error, errorBand, empty } from '../states.js';
 import { toggle, searchField, loadDecisionsCss, decisionCard } from './decisions-common.js';
 
@@ -39,7 +39,7 @@ export async function mount(area, ctx) {
     title: 'Decisões',
     sub: null,
     actions: [
-      toggle({ label: 'Agrupar por', options: [['session', words('Sessão')], ['family', 'Família'], ...(inProject() ? [] : [['branch', 'Branch']])], current: filters.groupBy, onSwitch: (v) => ((filters.groupBy = v), (filters.group = null), draw()) }),
+      toggle({ label: 'Agrupar por', options: [['session', 'Sessão'], ['family', 'Família'], ...(inProject() ? [] : [['branch', 'Branch']])], current: filters.groupBy, onSwitch: (v) => ((filters.groupBy = v), (filters.group = null), draw()) }),
       refresh,
     ],
   });

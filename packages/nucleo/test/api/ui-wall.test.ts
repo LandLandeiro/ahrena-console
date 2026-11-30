@@ -389,10 +389,10 @@ describe('Mural: a tela montada', () => {
       assert.equal(comClasse(permissionCard!, 'wall-ask')[0]!.textContent, 'Bash: npm run migrate');
       assert.equal(comClasse(permissionCard!, 'wall-ask')[0]!.getAttribute('title'), 'Bash: npm run migrate');
       assert.equal(comClasse(permissionCard!, 'open-button').length, 0, 'target none: no button, the title link still opens the Detail');
-      assert.equal(comClasse(permissionCard!, 'wall-foot').length, 0, 'no plan, no usage and no machine: no foot');
+      assert.deepEqual(comClasse(permissionCard!, 'wall-foot').map((f) => f.children.map((c) => c.getAttribute('class'))), [['wall-repo']], 'no plan, no usage and no machine: the foot holds the repository only (#754)');
 
       assert.equal(comClasse(errorCard!, 'state-tag')[0]!.getAttribute('data-state-kind'), 'error');
-      assert.match(comClasse(errorCard!, 'wall-foot')[0]!.textContent, /^Uso da conversa 96%$/);
+      assert.match(comClasse(errorCard!, 'wall-foot')[0]!.textContent, /^projeto-exemploUso da conversa 96%$/, 'the repository, then the usage');
       assert.ok(comClasse(errorCard!, 'wall-bar')[0]!.classes.includes('wall-high'));
       assert.deepEqual([comClasse(errorCard!, 'wall-bar')[0]!.getAttribute('value'), comClasse(errorCard!, 'wall-bar')[0]!.getAttribute('max')], ['96', '100']);
 
@@ -928,7 +928,7 @@ test('a tela está registrada em /ui/wall, na barra como "Mural ao vivo"', () =>
   const { screen: t } = findScreen('/ui/wall');
   assert.equal(t.id, 'wall');
   assert.equal(t.file, '/ui/screens/wall.js');
-  assert.deepEqual(t.item, { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { label: 'Sua atenção', order: 1 } });
+  assert.deepEqual(t.item, { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { order: 1 } });
   assert.equal(t.sub, null, '#766: the sentence of the header comes from the counts the screen reads, never from the registry');
 });
 
@@ -1956,10 +1956,10 @@ describe('#761: "Sua vez" in "Precisam de você" as a row, below the cards', () 
     const { area, sair } = await montarTela(async () => MIXED());
     try {
       await ate(() => sessionsOf(area).length === 6);
-      assert.deepEqual(comClasse(area, 'wall-h').map((h) => h.textContent), ['Precisam de você 4', 'Ativas 1', 'Ociosas 1']);
+      assert.deepEqual(comClasse(area, 'wall-h').map((h) => h.textContent), ['Precisam de você 4', 'Trabalhando 1', 'Em pausa 1']);
       const filtros = area.todos((e) => e.getAttribute('data-filter') !== null);
-      assert.deepEqual(filtros.map((f) => f.textContent), ['Todas 6', 'Precisam de você 4', 'Ativas 1', 'Ociosas 1']);
-      assert.match(comClasse(area, 'wall-summary')[0]!.textContent, /^4 sessões precisam de você\. 1 ativa e 1 ociosa\.$/);
+      assert.deepEqual(filtros.map((f) => f.textContent), ['Todas 6', 'Precisam de você 4', 'Trabalhando 1', 'Em pausa 1']);
+      assert.match(comClasse(area, 'wall-summary')[0]!.textContent, /^4 sessões precisam de você\. 1 trabalhando e 1 em pausa\.$/);
       const segment = filtros.find((f) => f.getAttribute('data-filter') === 'blocked')!;
       segment.click();
       assert.deepEqual(sessionsOf(area).map((c) => c.getAttribute('data-session')), ['espera-1', 'erro-1', 'vez-1', 'vez-2'], 'the filter shows the same four sessions: cards first');

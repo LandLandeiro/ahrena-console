@@ -127,11 +127,18 @@ describe('#754 C: the merged screens light the item that receives them', () => {
 });
 
 describe('#754 C: the Projeto bar', () => {
-  test('Agora has "Sua atenção" and "Conversas"; Entrega has the board, Decisões and "Custo"; no machine, no Configuração', () => {
+  test('Agora has "Mural ao vivo" and "Sessões"; Entrega has the board, Repositórios, Decisões and "Uso e custo"; no machine, no Configuração', () => {
     assert.deepEqual(bar(SCREENS, 'project'), [
-      ['main', 'Agora', ['wall:Sua atenção', 'sessions:Conversas']],
-      ['delivery', 'Entrega', ['work:Quadro do trabalho', 'decisions:Decisões', 'analytics:Custo']],
+      ['main', 'Agora', ['wall:Mural ao vivo', 'sessions:Sessões']],
+      ['delivery', 'Entrega', ['work:Quadro do trabalho', 'repos:Repositórios', 'decisions:Decisões', 'analytics:Uso e custo']],
     ]);
+  });
+
+  test('the six items in the order of the issue, with the remote machines out in every state', () => {
+    const machines = ['connected', 'unreachable', 'stopped'].map((state, i) => ({ id: `ws${i}`, label: `Workstation ${i}`, state }));
+    const items = (sidebarSections([...SCREENS, ...machineItems(machines)], SECTIONS, 'project') as Block[]).flatMap((s) => s.items.map((t) => t.item.label));
+    assert.deepEqual(items, ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
+    assert.equal((sidebarSections([...SCREENS, ...machineItems(machines)], SECTIONS, 'dev') as Block[]).some((s) => s.id === 'machines'), true, 'Completo keeps them');
   });
 
   test('Decisões opens the product decisions in Projeto and the ones of the conversations in Dev; the routes stay (#754)', () => {
@@ -152,7 +159,6 @@ describe('#754 C: the Projeto bar', () => {
   });
 
   test('the labels of the bar have the voice limits: at most 4 words and 28 characters, no "!", no em dash', () => {
-    // The brief asked "O que precisa de você" (5 words); the voice rules (4 words) refuse it and "Precisa de você" is a state label (state-labels.js), so the Mural is "Sua atenção" (#754).
     for (const s of sidebarSections(SCREENS, SECTIONS, 'project') as Block[]) {
       for (const t of s.items) {
         assert.ok(t.item.label.length <= 28, t.item.label);
@@ -244,7 +250,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
     const { nav } = rig();
     assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Uso e custo', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Esta máquina', 'Configuração']);
     mode('project');
-    assert.deepEqual(labels(nav), ['Sua atenção', 'Conversas', 'Quadro do trabalho', 'Decisões', 'Custo']);
+    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
     mode('dev');
     assert.equal(labels(nav).length, 8);
   });
@@ -252,7 +258,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
   test('an item the mode hides is not rendered: Tab cannot reach it', () => {
     const { nav } = rig();
     mode('project');
-    for (const id of ['repos', 'this-machine', 'agent-config']) assert.equal(nav.querySelector(`[data-screen="${id}"]`), null, id);
+    for (const id of ['this-machine', 'agent-config']) assert.equal(nav.querySelector(`[data-screen="${id}"]`), null, id);
     assert.equal(nav.querySelector('[data-section="machines"]'), null);
     assert.equal(nav.querySelector('[data-section="foot"]'), null);
   });
@@ -290,7 +296,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
     mode('project');
     const { nav, readMachines } = rig([machine('down', { state: 'unreachable', reason: 'port-closed' })]);
     await readMachines();
-    assert.deepEqual(labels(nav), ['Sua atenção', 'Conversas', 'Quadro do trabalho', 'Decisões', 'Custo']);
+    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
   });
 
   test('createNav gives a stop that ends the listening to the mode', () => {
@@ -354,32 +360,32 @@ describe('#754 C: the tab row', () => {
   });
 
   test('Eventos is Dev only; if it is the screen open, its tab stays', () => {
-    assert.deepEqual(tabsFor('history', 'project').tabs.map((t: { label: string }) => t.label), ['Conversas', 'Encerradas', 'Por estado']);
-    assert.deepEqual(tabsFor('feed', 'project').tabs.map((t: { label: string }) => t.label), ['Conversas', 'Encerradas', 'Por estado', 'Eventos']);
+    assert.deepEqual(tabsFor('history', 'project').tabs.map((t: { label: string }) => t.label), ['Sessões', 'Encerradas', 'Por estado']);
+    assert.deepEqual(tabsFor('feed', 'project').tabs.map((t: { label: string }) => t.label), ['Sessões', 'Encerradas', 'Por estado', 'Eventos']);
   });
 
-  test('Orquestração is Dev only; in Projeto the usage row is Custo, Resumo (#754)', () => {
+  test('Orquestração is Dev only; in Essencial the usage row is Uso, Resumo (#754)', () => {
     assert.deepEqual(tabsFor('analytics', 'dev').tabs.map((t: { label: string }) => t.label), ['Uso', 'Orquestração', 'Resumo']);
-    assert.deepEqual(tabsFor('analytics', 'project').tabs.map((t: { label: string }) => t.label), ['Custo', 'Resumo']);
-    assert.deepEqual(tabsFor('workflows', 'project').tabs.map((t: { label: string }) => t.label), ['Custo', 'Orquestração', 'Resumo'], 'the open screen keeps its tab');
+    assert.deepEqual(tabsFor('analytics', 'project').tabs.map((t: { label: string }) => t.label), ['Uso', 'Resumo']);
+    assert.deepEqual(tabsFor('workflows', 'project').tabs.map((t: { label: string }) => t.label), ['Uso', 'Orquestração', 'Resumo'], 'the open screen keeps its tab');
     assert.equal(findScreen('/ui/workflows').screen.id, 'workflows', 'the route still opens');
   });
 
-  test('the row uses the term of the mode: Dev says Sessões, Uso e custo and Nas sessões; Projeto says Conversas, Custo and Nas conversas (#754)', () => {
+  test('the row uses the same terms in both modes: Sessões, Uso e custo and Nas sessões (#754)', () => {
     const names = (id: string, m: 'dev' | 'project') => {
       const row = tabsFor(id, m);
       return [row.label, ...row.tabs.map((t: { label: string }) => t.label)];
     };
     assert.deepEqual(names('sessions', 'dev'), ['Sessões', 'Sessões', 'Encerradas', 'Por estado', 'Eventos']);
-    assert.deepEqual(names('sessions', 'project'), ['Conversas', 'Conversas', 'Encerradas', 'Por estado']);
+    assert.deepEqual(names('sessions', 'project'), ['Sessões', 'Sessões', 'Encerradas', 'Por estado']);
     assert.deepEqual(names('analytics', 'dev'), ['Uso e custo', 'Uso', 'Orquestração', 'Resumo']);
-    assert.deepEqual(names('analytics', 'project'), ['Custo', 'Custo', 'Resumo']);
+    assert.deepEqual(names('analytics', 'project'), ['Uso e custo', 'Uso', 'Resumo']);
     assert.deepEqual(names('decisions', 'dev'), ['Decisões', 'Nas sessões', 'Técnicas', 'Produto']);
-    assert.deepEqual(names('decisions', 'project'), ['Decisões', 'Nas conversas', 'Técnicas', 'Produto']);
+    assert.deepEqual(names('decisions', 'project'), ['Decisões', 'Nas sessões', 'Técnicas', 'Produto']);
     const host = new ElementoFalso('div');
     const row = createScreenTabs({ host });
     row.draw(tabsFor('history', 'project'));
-    assert.equal((host.querySelector('nav') as ElementoFalso).getAttribute('aria-label'), 'Abas de Conversas');
+    assert.equal((host.querySelector('nav') as ElementoFalso).getAttribute('aria-label'), 'Abas de Sessões');
     row.draw(tabsFor('history', 'dev'));
     assert.equal((host.querySelector('nav') as ElementoFalso).getAttribute('aria-label'), 'Abas de Sessões');
   });

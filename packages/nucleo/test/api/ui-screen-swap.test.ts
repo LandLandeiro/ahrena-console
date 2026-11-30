@@ -321,13 +321,23 @@ describe('Every screen marks the loading card of its first paint (#765, N4)', ()
     ['repos.js', 'Repositórios'], ['analytics.js', 'Analytics'], ['analytics-delivery.js', 'Entregas'], ['agent-config.js', 'Agent Config'],
     ['claude-config.js', 'Claude'], ['codex-config.js', 'Codex'], ['adrs.js', 'ADRs'], ['agent-instructions.js', 'Instruções'],
     ['repo.js', 'Repositório'], ['repo-adrs.js', 'ADRs do repositório'], ['adr-record.js', 'ADR'], ['feed.js', 'Feed'],
-    ['project.js', 'Projeto'], ['wall.js', 'Mural'],
+    ['project.js', 'Projeto'],
   ];
   for (const [file, name] of FIRST_PAINT) {
     test(`${name} (${file}): the first loading card says it is pending`, () => {
       assert.match(ui(`screens/${file}`), /loading\(\{[^}]*pending/);
     });
   }
+
+  // #754: the Mural left the loading card for its own skeleton (#758): it draws the shape of the screen at once, so it is not a
+  // pending first paint; its busy mark sits on an inner node, which the swap does not read as "no data yet".
+  test('Mural (wall.js): the first paint is its own skeleton, drawn at once, never marked pending', () => {
+    const source = ui('screens/wall.js');
+    assert.doesNotMatch(source, /loading\(\{[^}]*pending/);
+    assert.doesNotMatch(source, /data-swap-pending/);
+    assert.match(source, /\{ class: 'wall-skel-body', 'aria-busy': 'true' \}/, 'busy sits on an inner node');
+    assert.match(source, /: skeleton\(\);/, 'the first read draws the skeleton');
+  });
 
   // #765: each anchor ties the mark to the paint that really is the first one (N5, N6); a mark on a later line fails.
   const ANCHORED: [string, string, RegExp][] = [

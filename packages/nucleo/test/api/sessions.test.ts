@@ -316,7 +316,9 @@ describe('#28 a tela Sessões', () => {
     const largas = larguras(css.slice(0, mid));
     const midWidths = { ...largas, ...larguras(css.slice(mid, corte)) };
     const estreitas = { ...midWidths, ...larguras(css.slice(corte)) };
-    const classes = COLUMNS.map(([c]: [string]) => c);
+    // #754: c-repo is drawn only in Essencial and sized at the end of sessions.css, so the 1100 px check measures the columns Completo (the default) draws.
+    const classes = COLUMNS.map(([c]: [string]) => c).filter((c: string) => c !== 'c-repo');
+    assert.match(css, /\.table \.c-repo \{ width: [\d.]+%; \}/, 'c-repo has a width');
     const narrowColumns = classes.filter((c: string) => c !== 'c-message');
     assert.deepEqual(Object.keys(largas).sort(), [...classes].sort(), 'toda coluna tem largura');
     assert.equal(sum(classes, largas), 100);

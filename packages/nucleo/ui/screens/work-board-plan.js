@@ -7,7 +7,7 @@ confirmation is open, calls POST /api/work/plan and hands the answer back. The s
 
 import { el, icon } from '../dom.js';
 import { boardTag } from './work-board-tag.js';
-import { inProject, words } from '../words.js';
+import { inProject } from '../state-labels.js';
 import { OPEN_IN_KEY, OPEN_TARGETS, destinationLabel, popoverContext, popoverFooter, popoverShell, segmented } from '../popover.js';
 
 /** The types "Planejar" is offered for: epics, initiatives and plan steps are planned elsewhere or not at all. */
@@ -74,7 +74,7 @@ export function cardPlanParts(card, { onPlan = null, onReplan = null, lead = nul
 export function planConfirm({ repo, number, replan = false, target = 'desktop', account = null, busy = false, trigger = null, onTarget = null, onCancel = null, onConfirm = null }) {
   const verb = replan ? 'Replanejar' : 'Planejar';
   const title = `${verb} a ${ref(number)} com a Athena`;
-  const hint = words(`${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`);
+  const hint = `${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`;
   return popoverShell({
     title,
     kind: replan ? 'replan' : 'plan',

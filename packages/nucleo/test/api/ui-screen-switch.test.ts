@@ -57,14 +57,14 @@ describe('The switch of screen keeps its order of effects (#759)', () => {
     inOrder('async function showScreen()', ['if (!screen.file) return showUnbuilt(screen, params);', 'swap.begin(screen.id)']);
   });
 
-  test('a screen with a file: the swap begins, the module loads, the area is cleared, mount runs, cleanup rides the signal, the swap settles', () => {
+  test('a screen with a file: the swap begins, the module loads, the area is cleared, mount runs, cleanup rides the signal, the swap settles once the area has data (#765)', () => {
     inOrder('swap.begin(screen.id)', [
       'await import(screen.file)',
       'if (leave.signal.aborted) return;',
       'area.replaceChildren();',
       'await module.mount(area, ctx)',
       "leave.signal.addEventListener('abort', cleanup)",
-      'if (!leave.signal.aborted) swap.settle();',
+      'if (!leave.signal.aborted) swap.mounted();',
       'drawLive();',
     ]);
   });

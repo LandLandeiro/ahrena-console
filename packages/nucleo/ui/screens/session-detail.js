@@ -17,9 +17,8 @@ import { createComposeBox } from './session-message.js';
 import { messageBody } from './chat-text.js';
 import { downNotice, downText, isMachineUnreachable, LOCAL, LOCAL_LABEL, machineFromQuery, normalizeMachines, readAgeText, REMOTE_REREAD_MS, routeWithMachine, touchesRemotes, withQuery } from '../machine-filter.js';
 import { attentionOf, isBlocked, isIdle, isYourTurn, reasonLabel, attentionDot } from '../attention.js';
-import { kindLabel, needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
+import { inProject, kindLabel, needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
 import { stateIcon, stateOfSession, stateTag } from '../state-icon.js';
-import { inProject, words } from '../words.js';
 
 // ---------- Formatos ----------
 
@@ -99,7 +98,7 @@ export function idleNote(attention, since, now = Date.now()) {
     first_prompt: when ? `aberta no prompt há ${when}, sem o primeiro pedido` : 'aberta no prompt, sem o primeiro pedido',
   }[attentionOf(attention)?.reason ?? ''];
   if (isYourTurn(attention)) return `${reasonLabel(attention)} · ${what}.`;
-  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. ${words('Nada trava a sessão.')}`;
+  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. Nada trava a sessão.`;
 }
 
 /** Texto com `código` entre crases: cada pedaço vira nó de texto ou `<code>`, nunca HTML. */
@@ -189,12 +188,12 @@ export function remoteDetailContext(ctx, base, machineId, { onRead = () => {}, o
           throw quiet;
         }
         const t = m.held ? downText(m) : null;
-        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. ${words('As sessões de lá voltam quando ela responder.')}`);
+        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. As sessões de lá voltam quando ela responder.`);
         Object.assign(told, { status: e.status, body: e.body });
         throw told;
       }
     },
-    write: () => Promise.reject(Object.assign(new Error(words(REMOTE_READ_ONLY)), { name: 'WriteError', status: 0 })),
+    write: () => Promise.reject(Object.assign(new Error(REMOTE_READ_ONLY), { name: 'WriteError', status: 0 })),
   };
 }
 
@@ -237,9 +236,9 @@ export async function mount(area, ctx) {
     });
   }
   const top = el('div', { class: 'sd-top' });
-  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': words('Abas da sessão') });
+  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': 'Abas da sessão' });
   const body = el('div', { class: 'sd-body', role: 'tabpanel' });
-  area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
+  area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
 
   let headData = null;
   /* #759: The plan the Agentes read already gives (`/agents`, `tasks`): the header says "2 de 5" and the Conversa draws the plan beside it. */
@@ -319,7 +318,7 @@ export async function mount(area, ctx) {
       if (!headData) {
         area.replaceChildren(
           e.status === 404
-            ? empty({ title: words('Sessão não encontrada'), text: words(`O núcleo não conhece a sessão ${id}.`), action: { label: words('Voltar para Sessões'), icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
+            ? empty({ title: 'Sessão não encontrada', text: `O núcleo não conhece a sessão ${id}.`, action: { label: 'Voltar para Sessões', icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
             : error({ text: e.message, retry: () => first() }),
         );
       } else {
@@ -333,7 +332,7 @@ export async function mount(area, ctx) {
   // #765: until the head answers, the header is what the list knew (title, state, reason) and the body says it is loading.
   function paintSeed() {
     const seed = headData ? null : seedOf(id);
-    if (!seed) return area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
+    if (!seed) return area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
     top.replaceChildren(backLink(), el('div', { class: 'sd-head-row' }, el('div', { class: 'sd-meta' }, statusPill(seed.status, seed.attention))), el('h1', {}, seed.title));
     body.replaceChildren(loading({ label: 'Carregando', blocks: 2 }));
     area.replaceChildren(noticeSlot, top, body);
@@ -400,7 +399,7 @@ export async function mount(area, ctx) {
 // ---------- Topo (A5) ----------
 
 function backLink() {
-  return el('a', { class: 'sd-back', href: '/ui/sessions', title: words('Voltar para Sessões'), 'aria-label': words('Voltar para Sessões') }, icon('back'), el('span', {}, words('Sessões')));
+  return el('a', { class: 'sd-back', href: '/ui/sessions', title: 'Voltar para Sessões', 'aria-label': 'Voltar para Sessões' }, icon('back'), el('span', {}, 'Sessões'));
 }
 
 /** #759: "às 15:31" today, "em 18/10, 09:10" another day. */
@@ -678,11 +677,12 @@ function planCard(t) {
 
 /** #759: The numbers of use beside the conversation, only the ones the screen reads: what was spent, the model and the branch. */
 function usageCard(c) {
+  // #754: Essencial draws no card of use: what was spent is in Uso e custo, and the model and the branch are the process.
+  if (inProject()) return null;
   const rows = [
     c.cost ? ['Gasto até agora', usd(c.cost.usd), false] : null,
-    // #754: Projeto keeps what was spent; the model and the branch are the process.
-    c.session.model && !inProject() ? ['Modelo', modelName(c.session.model), false] : null,
-    c.branch && !inProject() ? ['Branch', c.branch, true] : null,
+    c.session.model ? ['Modelo', modelName(c.session.model), false] : null,
+    c.branch ? ['Branch', c.branch, true] : null,
   ].filter(Boolean);
   if (!rows.length) return null;
   return el('dl', { class: 'card sd-usage' }, ...rows.map(([name, value, code]) => el('div', { class: 'sd-kv' }, el('dt', {}, name), el('dd', { class: code ? 'mono' : '' }, value))));
@@ -747,7 +747,8 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
 const TOOL_STATE = {
   ok: { rotulo: 'OK', icone: 'ok' },
   error: { rotulo: 'Erro', icone: 'error' },
-  permission: { rotulo: 'Aguardando permissão', icone: 'hourglass' },
+  // #754: the permission label comes from state-labels.js, so both modes read the same.
+  permission: { get rotulo() { return stateLabel('permission'); }, icone: 'hourglass' },
   running: { rotulo: 'Rodando', icone: 'clock' },
 };
 

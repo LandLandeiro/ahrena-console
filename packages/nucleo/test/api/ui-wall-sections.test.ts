@@ -30,14 +30,14 @@ describe('#752: sectionOf puts each session in exactly one section', () => {
     assert.equal(sectionOf(idle('a', { status: 'completed' })), 'idle');
     assert.equal(sectionOf(card('a', { status: 'completed', attention: { level: 'blocked', reason: 'plan' } })), 'blocked');
   });
-  test('#761: Sua vez is blocked: it is counted in "Precisam de você" and never in "Ociosas"', () => {
+  test('#761: Sua vez is blocked: it is counted in "Precisam de você" and never in "Em pausa"', () => {
     assert.equal(sectionOf(turn('t')), 'blocked');
     assert.equal(sectionOf(turn('t', { status: 'completed' })), 'blocked', 'a finished session that waits for the answer');
     const cards = [blocked('b1'), turn('t1'), idle('i1'), turn('t2'), card('w1')];
     assert.deepEqual(countsOf(cards), { blocked: 3, active: 1, idle: 1, completed: 0 }, 'cards plus Sua vez rows, one number');
     assert.deepEqual(sectionsOf(cards).blocked.map((c: Card) => c.id), ['b1', 't1', 't2'], 'in the core order');
     assert.deepEqual(sectionsOf(cards).idle.map((c: Card) => c.id), ['i1']);
-    assert.deepEqual(summaryOf(countsOf(cards)), { lead: '3 sessões precisam de você.', rest: '1 ativa e 1 ociosa.' });
+    assert.deepEqual(summaryOf(countsOf(cards)), { lead: '3 sessões precisam de você.', rest: '1 trabalhando e 1 em pausa.' });
     assert.deepEqual(summaryOf(countsOf([turn('t')])), { lead: '1 sessão precisa de você.', rest: '' });
   });
   test('an attention the UI does not know is no attention', () => {

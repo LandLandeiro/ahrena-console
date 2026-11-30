@@ -1,9 +1,9 @@
-/* The one map of state labels of the /ui (#760), in two columns, Dev and Projeto: a screen asks this module for the words of a
-   state and never writes its own (test/api/ui-state-labels.test.ts refuses one written by hand). The mode lives here only, so
-   a screen reads `stateLabel(id)` while it draws and holds no label in a constant (use `stateLabels(...)`). This file imports nothing.
+/* The one map of state labels of the /ui (#760), one set of words for both modes: a screen asks this module for the words of a
+   state and never writes its own (test/api/ui-state-labels.test.ts refuses one written by hand). The mode lives here only, and
+   it hides information but renames nothing (#754): both modes read the same words. This file imports nothing.
    #753: "Trabalhando" and "Em pausa" replace "Ativa" and "Ociosa" in both columns; the reason of a pause stays beside them. */
 
-/** The two columns, in the order they are offered. */
+/** The two modes, in the order they are offered. */
 export const STATE_MODES = Object.freeze(['dev', 'project']);
 
 let mode = 'dev';
@@ -18,32 +18,34 @@ export function setStateLabelMode(value) {
 /** The current mode, `dev` or `project`. */
 export const stateLabelMode = () => mode;
 
-/* #760: a state is its kind (the one of state-icon.js, so label, icon and colour share a key), then its words in Dev and in
-   Projeto, each `[singular, plural?]` (the plural is for pills, filters and columns). Projeto is written out only where it
-   differs. `failed` is the short "Erro" of a filter pill and of a workflow run, `parked` the band of the Wall, and the
+/** `true` while the console reads in Essencial (`project`): a screen asks it to hide information, never to rename it (#754). */
+export const inProject = () => mode === 'project';
+
+/* #760: a state is its kind (the one of state-icon.js, so label, icon and colour share a key), then its words,
+   `[singular, plural?]` (the plural is for pills, filters and columns). `failed` is the short "Erro" of a filter pill and of a workflow run, `parked` the band of the Wall, and the
    masculine ones (`running`, `reviewing`, `*_item`, `agent_waiting`) qualify an agent or a step, not a session. */
-const same = null;
-const state = (kind, dev, project = same) => Object.freeze({ kind, dev: Object.freeze(dev), project: Object.freeze(project ?? dev) });
+const state = (kind, words) => Object.freeze({ kind, words: Object.freeze(words) });
 
 const STATES = Object.freeze({
   // #245: the two attention levels.
   blocked: state('needs', ['Precisa de você', 'Precisam de você']),
   idle: state('paused', ['Em pausa', 'Em pausa']),
   // #245: why a session is blocked or idle.
-  permission: state('permission', ['Pede permissão'], ['Pede sua aprovação']),
-  question: state('needs', ['Pergunta'], ['Esperando sua resposta']),
+  permission: state('permission', ['Pede permissão']),
+  question: state('needs', ['Pergunta']),
   plan: state('needs', ['Plano para aprovar']),
   decision: state('needs', ['Decisão pedida']),
-  error: state('error', ['Com erro'], ['Parou com erro']),
-  turn_ended: state('paused', ['Sua vez'], ['Esperando sua resposta']),
+  error: state('error', ['Com erro']),
+  // #754: "Sua vez" is blocked since #761 (a row of "Precisam de você"), so its kind is the one of the blocked reasons.
+  turn_ended: state('needs', ['Sua vez']),
   interrupted: state('paused', ['Interrompida']),
   first_prompt: state('paused', ['No prompt']),
   active: state('working', ['Trabalhando', 'Trabalhando']),
   completed: state('completed', ['Concluída', 'Concluídas']),
-  abandoned: state('paused', ['Abandonada', 'Abandonadas'], ['Encerrada sem terminar', 'Encerradas sem terminar']),
+  abandoned: state('paused', ['Abandonada', 'Abandonadas']),
   queued: state('queued', ['Na fila']),
   answered: state('answered', ['Respondida']),
-  failed: state('error', ['Erro'], ['Parou com erro']),
+  failed: state('error', ['Erro']),
   parked: state('paused', ['Paradas']),
   running: state('working', ['Rodando']),
   reviewing: state('working', ['Revisando']),
@@ -68,7 +70,7 @@ const BOARD_COLUMNS = Object.freeze({
 // #760: the state a kind draws when only the kind is known (state-icon.js).
 const KIND_STATE = Object.freeze({ needs: 'blocked', permission: 'permission', working: 'active', queued: 'queued', paused: 'idle', completed: 'completed', error: 'error', answered: 'answered' });
 
-const textOf = (entry, plural) => (plural && entry[mode][1] ? entry[mode][1] : entry[mode][0]);
+const textOf = (entry, plural) => (plural && entry.words[1] ? entry.words[1] : entry.words[0]);
 
 /** The label of a state in the current mode, singular or `{ plural: true }`; `null` for an id that is not a state (never the raw id). */
 export function stateLabel(id, { plural = false } = {}) {

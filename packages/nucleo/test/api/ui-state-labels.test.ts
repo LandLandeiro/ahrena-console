@@ -1,9 +1,8 @@
-/* #760: one map of state labels for the whole /ui (ui/state-labels.js), with two columns, Dev and Projeto.
-   - the module: the mode, the two columns, the voice limits, the kinds of state-icon.js, the board columns;
+/* #760: one map of state labels for the whole /ui (ui/state-labels.js), one set of words for both modes (#754: Essencial hides, it does not rename).
+   - the module: the mode, the voice limits, the kinds of state-icon.js, the board columns;
    - "one source" (criterion 1): a guard that fails on a state label written by hand anywhere else in ui/;
-   - "the two columns" (criterion 2): in the Project mode the same screens that say "Pede permissão" and
-     "Com erro" say "Pede sua aprovação" and "Parou com erro".
-   The columns below are written out on purpose: they are the contract, not a copy of the module's table. */
+   - "the same words" (criterion 2): in Essencial the same screens say "Pede permissão" and "Com erro" too.
+   The words below are written out on purpose: they are the contract, not a copy of the module's table. */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -38,16 +37,10 @@ const DEV: Record<string, [string, string?]> = {
   completed_item: ['Concluído'],
   agent_waiting: ['Esperando'],
 };
-/** Projeto: the table of ux-review.md section 4; what is not here is equal to Dev ("Trabalhando" and "Em pausa" included, #753). */
-const PROJECT_DIFFERS: Record<string, [string, string?]> = {
-  permission: ['Pede sua aprovação'],
-  question: ['Esperando sua resposta'],
-  turn_ended: ['Esperando sua resposta'],
-  error: ['Parou com erro'],
-  failed: ['Parou com erro'],
-  abandoned: ['Encerrada sem terminar', 'Encerradas sem terminar'],
-};
-const PROJECT: Record<string, [string, string?]> = { ...DEV, ...PROJECT_DIFFERS };
+/** #754: Essencial says the same words as Completo, so its table is the same one. */
+const PROJECT: Record<string, [string, string?]> = DEV;
+/** #754: the words the Essencial column used to translate to; they no longer exist anywhere in the /ui. */
+const TRANSLATED = ['Pede sua aprovação', 'Esperando sua resposta', 'Parou com erro', 'Encerrada sem terminar', 'Encerradas sem terminar'];
 /** #760: the work board's columns, the same in both modes ("Em review" and "Bloqueado" are gone). */
 const BOARD: Record<string, string> = { planning: 'Planejamento', queued: 'Na fila', running: 'Em execução', review: 'Em revisão', blocked: 'Precisa de você', done: 'Concluído' };
 /** #760: what the screens used to say and no longer may, plus the compound the module builds. */
@@ -55,7 +48,7 @@ const RETIRED = ['Em review', 'Bloqueado'];
 const COMPOUND = 'Precisa de você ou em pausa';
 
 const texts = (table: Record<string, [string, string?]>) => Object.values(table).flatMap(([one, many]) => [one, ...(many ? [many] : [])]);
-const GUARDED = new Set([...texts(DEV), ...texts(PROJECT), ...Object.values(BOARD), ...RETIRED, COMPOUND]);
+const GUARDED = new Set([...texts(DEV), ...Object.values(BOARD), ...RETIRED, COMPOUND]);
 
 export interface Stray {
   file: string;
@@ -300,12 +293,14 @@ describe('#760 the module: the mode and the two columns', () => {
     assert.equal(m.stateLabelMode(), 'dev');
   });
 
-  test('the label is read at the call: the same id says two things after a change of mode, with no redraw of the module', async () => {
+  test('the label is read at the call: the same id says the same thing after a change of mode', async () => {
     const m = await labels();
     assert.equal(m.stateLabel('permission'), 'Pede permissão');
     m.setStateLabelMode('project');
-    assert.equal(m.stateLabel('permission'), 'Pede sua aprovação');
+    assert.equal(m.stateLabel('permission'), 'Pede permissão', 'Essencial reads the same word');
+    assert.equal(m.inProject(), true);
     m.setStateLabelMode('dev');
+    assert.equal(m.inProject(), false);
     assert.equal(m.stateLabel('permission'), 'Pede permissão');
     assert.equal(m.stateLabel('no-such-state'), null, 'an unknown id is null, never the raw id');
   });
@@ -318,7 +313,7 @@ describe('#760 the module: the mode and the two columns', () => {
     }
   });
 
-  test('Projeto is the table of the review; "Trabalhando" and "Em pausa" are the same in both columns (#753)', async () => {
+  test('Essencial reads the same table as Completo, "Trabalhando" and "Em pausa" included (#753, #754)', async () => {
     const m = await labels();
     m.setStateLabelMode('project');
     for (const [id, [one, many]] of Object.entries(PROJECT)) {
@@ -330,7 +325,7 @@ describe('#760 the module: the mode and the two columns', () => {
     assert.equal(m.stateLabel('blocked'), 'Precisa de você');
   });
 
-  test('Dev and Projeto have the same ids, and every id has both columns', async () => {
+  test('Completo and Essencial have the same ids, with the same shape', async () => {
     const m = await labels();
     for (const id of Object.keys(DEV)) {
       const shape: boolean[] = [];
@@ -343,7 +338,7 @@ describe('#760 the module: the mode and the two columns', () => {
     }
   });
 
-  test('every Projeto label obeys the voice: at most 4 words and 28 characters, no "!", no em dash', async () => {
+  test('every label obeys the voice: at most 4 words and 28 characters, no "!", no em dash', async () => {
     const m = await labels();
     for (const mode of ['dev', 'project']) {
       m.setStateLabelMode(mode);
@@ -382,12 +377,12 @@ describe('#760 the module: the mode and the two columns', () => {
     assert.equal(m.boardColumnLabel('nope'), null);
   });
 
-  test('stateLabels() is a map that reads the mode when it is read, so an exported constant never goes stale', async () => {
+  test('stateLabels() is a map that reads the label when it is read, so an exported constant never goes stale', async () => {
     const m = await labels();
     const map = m.stateLabels({ failing: 'error', waiting: m.needsOrIdleLabel, old: 'abandoned' });
     assert.deepEqual({ ...map }, { failing: 'Com erro', waiting: COMPOUND, old: 'Abandonada' });
     m.setStateLabelMode('project');
-    assert.deepEqual({ ...map }, { failing: 'Parou com erro', waiting: COMPOUND, old: 'Encerrada sem terminar' });
+    assert.deepEqual({ ...map }, { failing: 'Com erro', waiting: COMPOUND, old: 'Abandonada' });
     assert.equal(Object.hasOwn(map, 'failing'), true);
     assert.equal(Object.hasOwn(map, 'nope'), false);
     assert.deepEqual(Object.keys(m.stateLabels(['active', 'completed'])), ['active', 'completed']);
@@ -463,9 +458,8 @@ function context(answer: (route: string) => unknown, params: Record<string, stri
 }
 
 const DEV_WORDS = ['Pede permissão', 'Com erro'];
-const PROJECT_WORDS = ['Pede sua aprovação', 'Parou com erro'];
 
-/** #760: draws a screen in Dev, then in Projeto, and says what the same words become. */
+/** #760: draws a screen in Completo, then in Essencial. */
 async function inBothModes(draw: () => Promise<string>) {
   const m = await labels();
   m.setStateLabelMode('dev');
@@ -478,24 +472,21 @@ async function inBothModes(draw: () => Promise<string>) {
   }
 }
 
+/** #754: both modes say "Pede permissão" and "Com erro"; neither says a word the Essencial column used to translate to. */
 function assertBothColumns(screen: { dev: string; project: string }, { permission = true, error = true } = {}) {
   const [devPermission, devError] = DEV_WORDS as [string, string];
-  const [projectPermission, projectError] = PROJECT_WORDS as [string, string];
+  for (const mode of [screen.dev, screen.project]) for (const gone of TRANSLATED) assert.ok(!mode.includes(gone), `no "${gone}"`);
   if (permission) {
-    assert.ok(screen.dev.includes(devPermission), `Dev says "${devPermission}"`);
-    assert.ok(!screen.dev.includes(projectPermission));
-    assert.ok(screen.project.includes(projectPermission), `Projeto says "${projectPermission}"`);
-    assert.ok(!screen.project.includes(devPermission), `Projeto no longer says "${devPermission}"`);
+    assert.ok(screen.dev.includes(devPermission), `Completo says "${devPermission}"`);
+    assert.ok(screen.project.includes(devPermission), `Essencial says "${devPermission}"`);
   }
   if (error) {
-    assert.ok(screen.dev.includes(devError), `Dev says "${devError}"`);
-    assert.ok(!screen.dev.includes(projectError));
-    assert.ok(screen.project.includes(projectError), `Projeto says "${projectError}"`);
-    assert.ok(!screen.project.includes(devError), `Projeto no longer says "${devError}"`);
+    assert.ok(screen.dev.includes(devError), `Completo says "${devError}"`);
+    assert.ok(screen.project.includes(devError), `Essencial says "${devError}"`);
   }
 }
 
-describe('#760 the two columns: "Pede permissão" and "Com erro" in the same screens', () => {
+describe('#754 the same words: "Pede permissão" and "Com erro" in both modes of the same screens', () => {
   test('the state tag and the state of a session (state-icon.js)', async () => {
     const { stateOfSession, stateTag } = await icons();
     const draw = async () => {
@@ -508,7 +499,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     const both = await inBothModes(draw);
     assertBothColumns(both);
     assert.equal(both.dev, 'Pede permissão | Com erro | Com erro | Pede permissão | Com erro');
-    assert.equal(both.project, 'Pede sua aprovação | Parou com erro | Parou com erro | Pede sua aprovação | Parou com erro');
+    assert.equal(both.project, both.dev);
   });
 
   test('the state of a session takes its kind and its label from the same id of the map', async () => {
@@ -550,7 +541,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     const both = await inBothModes(draw);
     assertBothColumns(both);
     assert.equal(both.dev, 'Pede permissão | Com erro | Pede permissão | Com erro | Pede permissão | Com erro | Sua vez');
-    assert.equal(both.project, 'Pede sua aprovação | Parou com erro | Pede sua aprovação | Parou com erro | Pede sua aprovação | Parou com erro | Esperando sua resposta');
+    assert.equal(both.project, both.dev);
     assert.equal(attention.ATTENTION_LABEL.blocked, 'Precisa de você');
     assert.equal(attention.ATTENTION_PLURAL.idle, 'Em pausa');
   });
@@ -580,7 +571,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
       cards: [
         card('perm', { attention: { level: 'blocked', reason: 'permission' }, activity: { type: 'permission', text: 'Bash: npm run migrate' } }),
         card('erro', { status: 'error', state: 'error', attention: { level: 'blocked', reason: 'error' }, activity: { type: 'error', text: 'API 529' } }),
-        card('vez', { attention: { level: 'idle', reason: 'turn_ended' }, activity: { type: 'your-turn', text: '' } }),
+        card('vez', { attention: { level: 'blocked', reason: 'turn_ended' }, activity: { type: 'your-turn', text: '' } }),
       ],
     };
     const both = await inBothModes(async () => {
@@ -595,7 +586,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     });
     assertBothColumns(both);
     assert.ok(both.dev.includes('Sua vez'));
-    assert.ok(both.project.includes('Esperando sua resposta') && !both.project.includes('Sua vez'));
+    assert.ok(both.project.includes('Sua vez'));
   });
 
   test('Sessions: the state tag of a row, and the filters', async () => {
@@ -622,8 +613,8 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     });
     assertBothColumns(both);
     assert.ok(both.dev.includes('Abandonada') && !both.dev.includes('Encerrada sem terminar'));
-    assert.ok(both.project.includes('Encerrada sem terminar') && !both.project.includes('Abandonada'), 'the tag says the Projeto word');
-    assert.ok(both.dev.includes('Com erro') && both.project.includes('Parou com erro'), 'the filter says each mode its word (issue 759: no Abandonadas button, the six filters of the new language)');
+    assert.ok(both.project.includes('Abandonada'), 'the tag says the same word in Essencial');
+    assert.ok(both.dev.includes('Com erro') && both.project.includes('Com erro'), 'the filter says the same word in both modes');
   });
 
   test('Detail: the pill of the header and the band title', async () => {
@@ -653,7 +644,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     });
     assertBothColumns(both);
     assert.match(both.dev, /Precisa de você · Pede permissão\./);
-    assert.match(both.project, /Precisa de você · Pede sua aprovação\./);
+    assert.match(both.project, /Precisa de você · Pede permissão\./);
   });
 
   test('Dashboard: the status pill, the inbox chip and the exported STATUS_LABEL', async () => {
@@ -679,7 +670,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     });
     assertBothColumns(both);
     assert.ok(both.dev.includes('Sua vez'));
-    assert.ok(both.project.includes('Esperando sua resposta'));
+    assert.ok(both.project.includes('Sua vez'));
   });
 
   test('Kanban: the badge of a card and the reason chip', async () => {
@@ -705,8 +696,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
     });
     assertBothColumns(both);
     assert.ok(both.dev.includes('Abandonadas') && both.dev.includes('Abandonada'));
-    assert.ok(both.project.includes('Encerradas sem terminar'), 'the column name comes from the module, not from the core\'s payload');
-    assert.ok(!both.project.includes('Abandonadas'));
+    assert.ok(both.project.includes('Abandonadas'), 'the column name is the same in Essencial');
   });
 
   test('History: the badge of a closed session', async () => {
@@ -725,6 +715,6 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
       }
     });
     assertBothColumns(both, { permission: false });
-    assert.ok(both.dev.includes('Abandonada') && both.project.includes('Encerrada sem terminar'));
+    assert.ok(both.dev.includes('Abandonada') && both.project.includes('Abandonada'));
   });
 });

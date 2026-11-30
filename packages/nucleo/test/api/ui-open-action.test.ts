@@ -575,12 +575,16 @@ describe('Detail: the open action in the header (C70)', () => {
       const line = area.querySelector('.sd-idle')!;
       assert.ok(line, 'the notice is still drawn');
       assert.equal(line.getAttribute('role'), 'status');
-      assert.match(texto(line), /^Sua vez · o turno terminou (há .+ )?e a vez é sua\.$/);
-      assert.ok(!texto(line).includes('Ociosa') && !texto(line).includes('Nada trava'), 'it is not idle');
+      // #754: the line is the note and the "Responder" button of #759 (A2 c); the sentence is the note alone.
+      const note = texto(line.querySelector('p')!);
+      assert.match(note, /^Sua vez · o turno terminou (há .+ )?e a vez é sua\.$/);
+      assert.ok(!note.includes('Em pausa') && !note.includes('Nada trava'), 'it is not idle');
+      assert.deepEqual(line.querySelectorAll('button').map(texto), ['Responder']);
       assert.equal(area.querySelector('.sd-band'), null, 'no strong yellow band');
       const dot = line.querySelector('.attention-dot')!;
       assert.match(dot.getAttribute('class')!, /attention-dot-blocked attention-dot-low/, 'the low dot, beside the text');
-      assert.match(texto(area.querySelector('.sd-row')!), /Precisa de você/, 'the header pill is the blocked one');
+      // #754: #759 moved the state pill from `.sd-row` to `.sd-meta`.
+      assert.match(texto(area.querySelector('.sd-meta')!), /Sua vez/, 'the header pill is the blocked one, named by its reason');
     } finally {
       leave?.();
     }
@@ -600,7 +604,8 @@ describe('Detail: the open action in the header (C70)', () => {
     const { area, leave } = await mountDetail(idle, stubWriter({}).write);
     try {
       const line = area.querySelector('.sd-idle')!;
-      assert.match(texto(line), /^Ociosa · interrompida/);
+      // #754: "Em pausa" replaced "Ociosa" (#753); the note is the sentence, the "Responder" button comes beside it (#759).
+      assert.match(texto(line.querySelector('p')!), /^Em pausa · interrompida/);
       assert.match(line.querySelector('.attention-dot')!.getAttribute('class')!, /attention-dot-idle/);
     } finally {
       leave?.();

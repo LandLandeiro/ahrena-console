@@ -1,5 +1,5 @@
-// #754: Decisões in Projeto: "Decisão técnica" and "Decisão de produto" for ADR and PDR, no file path, no repository and no branch; the lists have no repository filter
-// and no group header with a mono repository. Dev keeps its words. Synthetic data only.
+// #754: Decisões in Essencial: ADR and PDR keep their names, with no file path, no repository and no branch; the lists have no repository filter
+// and no group header with a mono repository. Completo keeps everything. Synthetic data only.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { ElementoFalso, instalarDomFalso, texto } from './fake-dom.ts';
@@ -44,10 +44,10 @@ async function open(mount: (a: ElementoFalso, c: unknown) => Promise<(() => void
   return { area, titles };
 }
 
-describe('#754 Decisões in Projeto', () => {
+describe('#754 Decisões in Essencial', () => {
   beforeEach(() => mode('dev'));
 
-  test('Dev keeps ADR, the repository filter, the mono repository and the folders', async () => {
+  test('Completo keeps ADR, the repository filter, the mono repository and the folders', async () => {
     const { area } = await open(adrs.mount, '/ui/adrs', list('adr'));
     const body = texto(area);
     assert.match(body, /ADR/);
@@ -56,27 +56,28 @@ describe('#754 Decisões in Projeto', () => {
     assert.equal(area.querySelectorAll('.adr-select').length > 1, true);
   });
 
-  test('the technical list says "Decisão técnica", with no repository, folder or filter by repository', async () => {
+  test('the technical list says "ADR", with no repository, folder or filter by repository', async () => {
     mode('project');
     const { area, titles } = await open(adrs.mount, '/ui/adrs', list('adr'));
     const body = texto(area);
-    assert.deepEqual(titles, ['Decisão técnica']);
-    assert.doesNotMatch(body, /\bADRs?\b|docs\/adr|exemplo-labs|motor-de-regras|MADR|repositório/i);
+    assert.deepEqual(titles, ['ADR']);
+    assert.match(body, /ADR/);
+    assert.doesNotMatch(body, /docs\/adr|exemplo-labs|motor-de-regras|MADR|repositório/i);
     assert.match(body, /Cobrança vira serviço/);
     assert.match(body, /Fila entre pedidos/);
     const hidden = (area.querySelectorAll('.adr-select') as ElementoFalso[]).filter((s) => !s.hidden);
     assert.equal(hidden.filter((s) => /Repositório|Organização/.test(s.getAttribute('aria-label') ?? '')).length, 0);
   });
 
-  test('the product list says "Decisão de produto" and also names no repository', async () => {
+  test('the product list says "PDR" and also names no repository', async () => {
     mode('project');
     Object.assign(local, { pathname: '/ui/pdrs' });
     const { area, titles } = await open(adrs.mount, '/ui/pdrs', list('pdr'));
-    assert.deepEqual(titles, ['Decisão de produto']);
-    assert.doesNotMatch(texto(area), /\bPDRs?\b|exemplo-labs|motor-de-regras|repositório/i);
+    assert.deepEqual(titles, ['PDR']);
+    assert.doesNotMatch(texto(area), /exemplo-labs|motor-de-regras|repositório/i);
   });
 
-  test('the Decisões page speaks of conversations and has no branch', async () => {
+  test('the Decisões page groups by Sessão and has no branch', async () => {
     mode('project');
     const answer = {
       counts: { current: 3, toConfirm: 1, superseded30d: 0, promoted: 0, branches: 2 },
@@ -84,6 +85,8 @@ describe('#754 Decisões in Projeto', () => {
     };
     const { area } = await open(decisions.mount, '/ui/decisions', answer);
     const body = texto(area);
-    assert.doesNotMatch(body, /branch|[Ss]ess(ão|ões)|feat\/58/i);
+    assert.doesNotMatch(body, /branch|feat\/58/i);
+    assert.match(body, /Sessão/);
+    assert.doesNotMatch(body, /[Cc]onversas?/);
   });
 });

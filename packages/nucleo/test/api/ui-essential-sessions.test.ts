@@ -1,4 +1,4 @@
-// #754: Sessões in Projeto is "Conversas": the columns Conversa, Estado and Atualizada, with search, the state filter and "Precisa de você"; no mono
+// #754: Sessões in Essencial keeps its name and its words: the columns Sessão, Estado and Atualizada, with search, the state filter and "Precisa de você"; no mono
 // id, no duration, agents, cost, folder or message, no folder filter or order, and the machine filter only when a remote is down. Dev keeps its table.
 // Synthetic data only.
 import assert from 'node:assert/strict';
@@ -21,6 +21,8 @@ Object.assign(globalThis, {
 const sessions = await import('../../ui/screens/sessions.js');
 // @ts-expect-error: idem
 const { setAppMode } = await import('../../ui/mode.js');
+// @ts-expect-error: idem
+const { tabsFor } = await import('../../ui/screens.js');
 // @ts-expect-error: idem
 const { resetMachineChoice } = await import('../../ui/machine-filter.js');
 
@@ -85,7 +87,7 @@ afterEach(() => {
   mode('dev');
 });
 
-describe('#754 Sessões in Dev stays as it is', () => {
+describe('#754 Sessões in Completo stays as it is', () => {
   test('seven columns, the id, the folder and "rodando ·", "Sessão" and "Nova sessão"', async () => {
     const o = await open(list([item('11111111-aaaa-bbbb')]));
     scope = o.leave;
@@ -96,26 +98,51 @@ describe('#754 Sessões in Dev stays as it is', () => {
   });
 });
 
-describe('#754 Conversas in Projeto', () => {
-  test('the header and the search say conversa', async () => {
+describe('#754 the tab row of Sessões', () => {
+  const labels = (m: 'dev' | 'project') => tabsFor('sessions', m).tabs.map((t: { label: string }) => t.label);
+
+  test('Eventos is a tab of Completo only, through the `mode` of the tab set', () => {
+    assert.ok(labels('dev').includes('Eventos'));
+    assert.equal(labels('project').includes('Eventos'), false);
+    assert.deepEqual(labels('project'), ['Sessões', 'Encerradas', 'Por estado']);
+  });
+
+  test('a person who is on Eventos keeps the tab under their feet', () => {
+    assert.ok(tabsFor('feed', 'project').tabs.some((t: { label: string; current: boolean }) => t.label === 'Eventos' && t.current));
+  });
+});
+
+describe('#754 Sessões in Essencial', () => {
+  test('the header and the search say sessão, as in Completo', async () => {
     mode('project');
     const o = await open(list([item('11111111-aaaa-bbbb'), item('22222222-aaaa-bbbb')]));
     scope = o.leave;
     const t = texto(o.area);
-    assert.match(t, /Conversas/);
-    assert.match(t, /Nova conversa/);
-    assert.doesNotMatch(t, /[Ss]ess(ão|ões)/);
+    assert.match(t, /Sessões/);
+    assert.match(t, /Nova sessão/);
+    assert.doesNotMatch(t, /[Cc]onversa/);
     const search = o.area.querySelector('input[type="search"]') as ElementoFalso;
-    assert.equal(search.getAttribute('placeholder'), 'Buscar conversas…');
-    assert.equal(search.getAttribute('aria-label'), 'Buscar conversas');
+    assert.equal(search.getAttribute('placeholder'), 'Buscar sessões…');
+    assert.equal(search.getAttribute('aria-label'), 'Buscar sessões');
   });
 
-  test('only the columns Conversa, Estado and Atualizada', async () => {
+  test('only the columns Sessão, Estado, Repositório and Atualizada, the repository being the folder name', async () => {
     mode('project');
     const o = await open(list([item('11111111-aaaa-bbbb')]));
     scope = o.leave;
-    assert.deepEqual(all(o.area, 'th').map((t) => texto(t)), ['Conversa', 'Estado', 'Atualizada']);
-    assert.equal(all(o.area, 'tbody tr')[0].querySelectorAll('td').length, 3);
+    assert.deepEqual(all(o.area, 'th').map((t) => texto(t)), ['Sessão', 'Estado', 'Repositório', 'Atualizada']);
+    const cells = all(all(o.area, 'tbody tr')[0], 'td');
+    assert.equal(cells.length, 4);
+    assert.equal(texto(cells[2]), 'projeto-exemplo');
+    assert.equal(cells[2].getAttribute('title'), 'projeto-exemplo');
+  });
+
+  test('the columns are read from the mode at every draw, and Completo has no repository column', () => {
+    mode('project');
+    assert.deepEqual(sessions.columnsNow().map(([c]: string[]) => c), ['c-session', 'c-status', 'c-repo', 'c-activity']);
+    mode('dev');
+    assert.equal(sessions.columnsNow().length, 7);
+    assert.equal(sessions.columnsNow().some(([c]: string[]) => c === 'c-repo'), false);
   });
 
   test('no id, cost, agents, folder, duration or message on the row', async () => {
@@ -136,22 +163,22 @@ describe('#754 Conversas in Projeto', () => {
     assert.equal(all(o.area, 'button[aria-label="Inverter a ordem"]').length, 0);
     assert.ok(o.area.querySelector('input[type="search"]'));
     assert.ok(all(o.area, '.seg button').length >= 4);
-    assert.equal((o.area.querySelector('.seg') as ElementoFalso).getAttribute('aria-label'), 'Estado');
+    assert.equal((o.area.querySelector('.seg') as ElementoFalso).getAttribute('aria-label'), 'Status');
   });
 
-  test('the empty state and the empty filter say conversa', async () => {
+  test('the empty state says sessão, as in Completo', async () => {
     mode('project');
     const o = await open(list([]));
     scope = o.leave;
-    assert.match(texto(o.area), /Nenhuma conversa ainda/);
-    assert.doesNotMatch(texto(o.area), /[Ss]ess(ão|ões)/);
+    assert.match(texto(o.area), /Nenhuma sessão ainda/);
+    assert.doesNotMatch(texto(o.area), /[Cc]onversa/);
   });
 
   test('a "Precisa de você" row keeps its state beside the title', async () => {
     mode('project');
     const o = await open(list([item('11111111-aaaa-bbbb', { status: 'waiting', attention: { level: 'blocked', reason: 'permission' } })]));
     scope = o.leave;
-    assert.match(texto(all(o.area, 'tbody tr')[0]), /Pede sua aprovação/);
+    assert.match(texto(all(o.area, 'tbody tr')[0]), /Pede permissão/);
   });
 
   test('the machine filter is drawn only when a remote is down', async () => {

@@ -101,10 +101,11 @@ describe('#754 the mode before the first paint', () => {
 });
 
 describe('#754 the mode module', () => {
-  test('the key, the two modes and the briefcase icon', () => {
+  test('the key, the two modes and the two icons of the button', () => {
     assert.equal(modeModule.MODE_KEY, 'ahrena-console-mode');
     assert.deepEqual([...modeModule.MODES], ['dev', 'project']);
-    assert.ok(ICON_NAMES.includes('briefcase'));
+    assert.ok(ICON_NAMES.includes('minimize-2') && ICON_NAMES.includes('maximize-2'));
+    assert.ok(!ICON_NAMES.includes('briefcase'), 'nothing else draws it');
   });
 
   function mount(saved: string | null = null) {
@@ -116,32 +117,34 @@ describe('#754 the mode module', () => {
   }
   const iconOf = (button: ElementoFalso) => button.querySelector('svg');
 
-  test('in Dev the button offers Projeto: aria-label, title and the briefcase say what the click does', () => {
+  test('in Completo the button offers the essential: aria-label, title and the arrows in say what the click does', () => {
     const { button, root } = mount();
-    assert.equal(button.getAttribute('aria-label'), 'Ver como Projeto');
-    assert.equal(button.getAttribute('title'), 'Ver como Projeto');
+    assert.equal(button.getAttribute('aria-label'), 'Ver o essencial');
+    assert.equal(button.getAttribute('title'), 'Ver o essencial');
     assert.equal(button.getAttribute('type'), 'button');
     assert.ok(iconOf(button), 'it draws an icon');
     assert.equal(root.getAttribute('data-mode'), 'dev');
     assert.equal(modeModule.appMode(), 'dev');
   });
 
-  test('the icon follows the mode, like the theme button: the briefcase in Dev, the terminal in Projeto (#754)', () => {
+  test('the icon follows the mode: minimize-2 in Completo, maximize-2 in Essencial (#754)', () => {
     const drawn = (button: ElementoFalso) => iconOf(button)?.innerHTMLFalso ?? '';
+    const MINIMIZE = /4 14 10 14 10 20/;
+    const MAXIMIZE = /15 3 21 3 21 9/;
     const { button } = mount();
-    assert.match(drawn(button), /M16 20V4/, 'briefcase in Dev');
-    assert.doesNotMatch(drawn(button), /4 17 10 11 4 5/);
+    assert.match(drawn(button), MINIMIZE, 'arrows in, in Completo');
+    assert.doesNotMatch(drawn(button), MAXIMIZE);
     button.click();
-    assert.match(drawn(button), /4 17 10 11 4 5/, 'terminal in Projeto');
-    assert.doesNotMatch(drawn(button), /M16 20V4/);
-    assert.equal(button.getAttribute('aria-label'), 'Ver como Dev', 'the label stays the action');
+    assert.match(drawn(button), MAXIMIZE, 'arrows out, in Essencial');
+    assert.doesNotMatch(drawn(button), MINIMIZE);
+    assert.equal(button.getAttribute('aria-label'), 'Ver tudo', 'the label stays the action');
     button.click();
-    assert.match(drawn(button), /M16 20V4/, 'back to the briefcase');
+    assert.match(drawn(button), MINIMIZE, 'back to the arrows in');
     const saved = mount('project');
-    assert.match(drawn(saved.button), /4 17 10 11 4 5/, 'a saved Projeto draws the terminal from the first paint');
+    assert.match(drawn(saved.button), MAXIMIZE, 'a saved Essencial draws the arrows out from the first paint');
   });
 
-  test('the click goes to Projeto: stored, on <html>, in the state labels and in the display, and the label offers Dev', () => {
+  test('the click goes to Essencial: stored, on <html>, in the state labels and in the display, and the label offers everything', () => {
     const { button, root } = mount();
     button.click();
     assert.equal(store.get('ahrena-console-mode'), 'project');
@@ -149,13 +152,13 @@ describe('#754 the mode module', () => {
     assert.equal(modeModule.appMode(), 'project');
     assert.equal(labels.stateLabelMode(), 'project');
     assert.equal(display.displayMode(), 'project');
-    assert.equal(button.getAttribute('aria-label'), 'Ver como Dev');
-    assert.equal(button.getAttribute('title'), 'Ver como Dev');
+    assert.equal(button.getAttribute('aria-label'), 'Ver tudo');
+    assert.equal(button.getAttribute('title'), 'Ver tudo');
     button.click();
     assert.equal(store.get('ahrena-console-mode'), 'dev');
     assert.equal(labels.stateLabelMode(), 'dev');
     assert.equal(display.displayMode(), 'dev');
-    assert.equal(button.getAttribute('aria-label'), 'Ver como Projeto');
+    assert.equal(button.getAttribute('aria-label'), 'Ver o essencial');
   });
 
   test('a saved Projeto is applied when the button is created, before any draw', () => {
@@ -163,7 +166,7 @@ describe('#754 the mode module', () => {
     assert.equal(labels.stateLabelMode(), 'project');
     assert.equal(display.displayMode(), 'project');
     assert.equal(root.getAttribute('data-mode'), 'project');
-    assert.equal(button.getAttribute('aria-label'), 'Ver como Dev');
+    assert.equal(button.getAttribute('aria-label'), 'Ver tudo');
   });
 
   test('a saved value that is not a mode is Dev; a full storage still switches the page', () => {

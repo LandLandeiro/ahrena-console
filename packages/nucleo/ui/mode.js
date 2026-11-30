@@ -1,6 +1,6 @@
-// The mode of the console (#754): Dev or Projeto. The button of the sidebar foot switches it; the choice is kept in the
-// localStorage like the theme (theme.js) and theme-init.js sets `data-mode` on <html> before the first paint. The labels
-// of the states (state-labels.js) and the Exibir choice (display.js) follow the mode; a screen that wants to redraw
+// The mode of the console (#754): Completo (`dev`) or Essencial (`project`). The button of the sidebar foot switches it; the choice is kept in the
+// localStorage like the theme (theme.js) and theme-init.js sets `data-mode` on <html> before the first paint. The mode
+// hides information (state-labels.js `inProject`) and sets the Exibir choice (display.js); it renames no term. A screen that wants to redraw
 // in place asks the shell for `ctx.onModeChange`, and the shell opens the screen again for one that does not.
 
 import { icon } from './dom.js';
@@ -11,7 +11,9 @@ import { setDisplayMode } from './display.js';
 export const MODE_KEY = 'ahrena-console-mode';
 export const MODES = Object.freeze(['dev', 'project']);
 // The label says what the click does (#754).
-const LABELS = Object.freeze({ dev: 'Ver como Projeto', project: 'Ver como Dev' });
+const LABELS = Object.freeze({ dev: 'Ver o essencial', project: 'Ver tudo' });
+// #754: the icon says where the click goes: Completo offers the essential (arrows in), Essencial offers everything (arrows out).
+const ICON_NAMES = Object.freeze({ dev: 'minimize-2', project: 'maximize-2' });
 
 let current = 'dev';
 const listeners = new Set();
@@ -58,9 +60,7 @@ export function createModeButton({ button, root = globalThis.document?.documentE
   function draw() {
     button.setAttribute('aria-label', LABELS[current]);
     button.setAttribute('title', LABELS[current]);
-    // #754: like the theme button, the icon says where the click goes: Dev offers Projeto (briefcase), Projeto offers Dev
-    // (`terminal`, the chevron and the line, which still reads at 17 px where `square-terminal`'s box turns to a blur).
-    button.replaceChildren(icon(current === 'dev' ? 'briefcase' : 'terminal'));
+    button.replaceChildren(icon(ICON_NAMES[current]));
   }
   button.setAttribute('type', 'button');
   setAppMode(readMode(storage), { root, storage, persist: false });

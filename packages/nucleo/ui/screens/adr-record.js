@@ -13,7 +13,7 @@
 // - "Markdown" mostra o arquivo como está, pelo renderizador seguro (sem HTML embutido).
 
 import { el, icon } from '../dom.js';
-import { inProject } from '../words.js';
+import { inProject } from '../state-labels.js';
 import { loading, error, empty } from '../states.js';
 import { blobUrl, renderMarkdown } from './agent-instructions-markdown.js';
 import { FORMAT_LABEL, KIND_REASON, KINDS, STATUS_LABEL, chainList, dateBr, decisionsChangeMatters, kindOfPath, linkLabel, loadDecisionsStyle, recordHref, recordNumber, repoTabHref, segmented, statusPill } from './adrs-common.js';
