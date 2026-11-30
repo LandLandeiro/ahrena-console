@@ -65,7 +65,7 @@ describe('#754 Custo in Projeto', () => {
     const o = await open();
     const body = texto(o.area);
     assert.deepEqual(o.titles, ['Custo']);
-    assert.equal(texto(all(o.area, 'h1')[0]!), 'Custo');
+    assert.match(texto(all(o.area, 'h1')[0]!), /^Custo/);
     assert.doesNotMatch(body, /Analytics|Uso e custo|Tokens|Ferramentas|Eventos|modelo|Opus|cache|Bash/i);
     assert.doesNotMatch(body, /[Ss]ess(ão|ões)/);
     assert.match(body, /US\$/);

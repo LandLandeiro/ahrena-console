@@ -14,6 +14,8 @@
 .an-stats { display: grid; gap: 12px; }
 .an-stats.an-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .an-stats.an-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* ADR-0028: Projeto draws two numbers, the conversations and the cost. */
+.an-stats.an-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .an-stat { padding: 14px 16px; min-height: 96px; display: flex; flex-direction: column; gap: 4px; position: relative; }
 .an-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: var(--weight-semibold); }
 .an-ic { position: absolute; top: 13px; right: 14px; font-size: 17px; }

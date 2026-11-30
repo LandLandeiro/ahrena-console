@@ -13,6 +13,7 @@
 
 import { header, el, icon } from '../dom.js';
 import { loading, error, errorBand, empty } from '../states.js';
+import { inProject, words } from '../words.js';
 
 export const OVERVIEW_ROUTE = '/api/analytics';
 export const COST_ROUTE = '/api/analytics/cost';
@@ -25,6 +26,9 @@ export const REREAD_MS = 4000;
 
 const OVERVIEW_SUB = 'Uso, custo e produtividade das sessões';
 const COST_SUB = 'Custo estimado pelo transcript, com o preço de cada modelo';
+// ADR-0028: Projeto reads the screen as Custo, by day and by project; the use, the models and the price table are the process.
+const PROJECT_SUB = 'O que as conversas custaram, por dia e por projeto';
+const subOf = (tab) => (inProject() ? PROJECT_SUB : tab === 'cost' ? COST_SUB : OVERVIEW_SUB);
 
 // ---------- Formatação (pt-BR) ----------
 
@@ -91,7 +95,7 @@ export function modelClass(id) {
   return 'an-m3';
 }
 
-const plural = (n, one, many) => `${integer.format(n)} ${n === 1 ? one : many}`;
+const plural = (n, one, many) => words(`${integer.format(n)} ${n === 1 ? one : many}`);
 
 // ---------- Cor da conta ----------
 
@@ -349,7 +353,7 @@ export function tabs(current) {
   const tab = (id, label, href) => el('a', { href, class: current === id ? 'an-on' : null, 'aria-current': current === id ? 'page' : null }, label);
   return el(
     'nav',
-    { class: 'an-seg an-tabs', 'aria-label': 'Abas do Analytics' },
+    { class: 'an-seg an-tabs', 'aria-label': inProject() ? 'Abas do Custo' : 'Abas do Analytics' },
     tab('overview', 'Visão geral', '/ui/analytics'),
     tab('cost', 'Custo', '/ui/analytics/cost'),
     tab('delivery', 'Entregas', '/ui/analytics/delivery'),
@@ -366,6 +370,7 @@ export function overviewScreen(d) {
   const n = d.numbers;
   const noPrice = n.cost.unpriced ?? [];
   const u30 = d.last30 ?? { days: [], peak: null, total: 0 };
+  if (inProject()) return projectOverview(d, n, noPrice, u30);
   return [
     el(
       'div',
@@ -427,6 +432,38 @@ export function overviewScreen(d) {
   ];
 }
 
+/** ADR-0028: the overview of Projeto, with the conversations and the cost only: no agents, tokens, events, tools or models. */
+function projectOverview(d, n, noPrice, u30) {
+  return [
+    el(
+      'div',
+      { class: 'an-stats an-two' },
+      stat({ id: 'sessions', rotulo: words('Sessões'), valor: quantity(n.sessions.total), sub: `${quantity(n.sessions.active)} trabalhando`, icone: 'sessions', cor: 'accent' }),
+      stat({
+        id: 'cost',
+        rotulo: 'Custo',
+        valor: usd(n.cost.usd, { curto: true }),
+        sub: `estimativa · ${n.cost.days ?? 30} dias${noPrice.length ? ' · parcial' : ''}`,
+        icone: 'an-dollar',
+        cor: 'completed',
+        contas: overviewAccounts(d),
+      }),
+    ),
+    tabs('overview'),
+    el(
+      'div',
+      { class: 'an-grid-2 an-wide' },
+      card(
+        'Últimos 30 dias',
+        words('sessões por dia'),
+        ...bars30(u30.days),
+        footer(u30.peak ? ['Pico ', el('b', {}, integer.format(u30.peak.sessions)), ` em ${shortDate(u30.peak.day)}`] : [words('Sem sessões no período')], ['Total ', el('b', {}, integer.format(u30.total ?? 0))]),
+      ),
+      card('Por dia da semana', words('sessões'), list((d.weekday ?? []).map((s) => ({ nome: dayLabel(s.day), valor: s.sessions, texto: integer.format(s.sessions), dica: `${dayLabel(s.day)}: ${plural(s.sessions, 'sessão', 'sessões')}` })), words('Nenhuma sessão ainda.'))),
+    ),
+  ];
+}
+
 // ---------- Custo (C13) ----------
 
 /** O custo de hoje: `todaySummary` (`today` é o dia, "AAAA-MM-DD"). */
@@ -436,11 +473,12 @@ export function costScreen(d) {
   const today = todayCost(d);
   const noPrice = d.unpriced?.models ?? [];
   const max = Math.max(0, ...(d.byProject ?? []).map((p) => p.usd ?? 0)) || 1;
+  const project = inProject();
   return [
     tabs('cost'),
     el(
       'div',
-      { class: 'an-stats an-four' },
+      { class: `an-stats ${project ? 'an-two' : 'an-four'}` },
       stat({ id: 'today', rotulo: 'Hoje', valor: usd(today.usd), sub: plural(today.sessions ?? 0, 'sessão', 'sessões'), icone: 'an-dollar', cor: 'completed', contas: costAccounts(d, today.byAccount) }),
       stat({
         id: 'period',
@@ -451,8 +489,8 @@ export function costScreen(d) {
         cor: 'accent',
         contas: costAccounts(d),
       }),
-      stat({ id: 'cache', rotulo: 'Cache', valor: percent(d.cache?.pct), sub: 'dos tokens de entrada', icone: 'an-layers', cor: 'accent' }),
-      stat({
+      project ? null : stat({ id: 'cache', rotulo: 'Cache', valor: percent(d.cache?.pct), sub: 'dos tokens de entrada', icone: 'an-layers', cor: 'accent' }),
+      project ? null : stat({
         id: 'no-price',
         rotulo: 'Sem preço',
         valor: integer.format(noPrice.length),
@@ -471,8 +509,9 @@ export function costScreen(d) {
         costRow(d.byDay ?? []),
         footer(d.peak ? ['Pico ', el('b', {}, usd(d.peak.usd)), ` em ${shortDate(d.peak.day)}`] : ['Sem custo no período'], ['Total ', el('b', {}, usd(d.period?.usd, { curto: true }))]),
       ),
-      card('Por modelo', null, donut(d.byModel ?? [], d.period?.usd, d.days)),
+      project ? null : card('Por modelo', null, donut(d.byModel ?? [], d.period?.usd, d.days)),
     ),
+    project && noPrice.length ? el('p', { class: 'an-none' }, 'Parte do custo não tem preço; o total é parcial.') : null,
     card(
       'Por projeto',
       `${d.days} dias`,
@@ -484,7 +523,7 @@ export function costScreen(d) {
           )
         : el('p', { class: 'an-none' }, 'Nenhum projeto com custo no período.'),
     ),
-  ];
+  ].filter(Boolean);
 }
 
 // ---------- Exportar ----------
@@ -532,7 +571,7 @@ export const dayLabel = (day) => WEEKDAY_LABELS[day] ?? day;
 
 /** The screen's header; on a narrow window the actions go down a line (`an-head`). */
 export function analyticsHeader(sub, actions = []) {
-  const c = header({ icon: 'analytics', title: 'Analytics', sub, actions });
+  const c = header({ icon: 'analytics', title: words('Analytics'), sub, actions });
   c.setAttribute('class', 'cc-head an-head');
   return c;
 }
@@ -545,7 +584,7 @@ export async function mount(area, ctx, { releituraMs: rereadMs = REREAD_MS } = {
     return mountDelivery(area, ctx, { rereadMs });
   }
   const tab = requested === undefined ? 'overview' : requested === 'cost' ? 'cost' : null;
-  const sub = tab === 'cost' ? COST_SUB : OVERVIEW_SUB;
+  const sub = subOf(tab);
   const timeZone = browserTimeZone();
   let days = 30;
   let last = null; // a última resposta, para exportar e para manter a tela numa releitura que falha
@@ -556,11 +595,11 @@ export async function mount(area, ctx, { releituraMs: rereadMs = REREAD_MS } = {
   const head = (actions = []) => analyticsHeader(sub, actions);
 
   if (!tab) {
-    ctx.title?.('Analytics');
+    ctx.title?.(words('Analytics'));
     area.replaceChildren(head(), empty({ title: 'Aba não encontrada', text: `O Analytics não tem a aba "${requested}".`, action: { label: 'Ir para a Visão geral', onClick: () => ctx.navigate('/ui/analytics') } }));
     return () => {};
   }
-  ctx.title?.(tab === 'cost' ? 'Analytics · Custo' : 'Analytics');
+  ctx.title?.(inProject() ? 'Custo' : tab === 'cost' ? 'Analytics · Custo' : 'Analytics');
 
   const exportButton = () =>
     el('button', { type: 'button', class: 'btn', title: 'Baixar o JSON do que está na tela', onClick: () => last && download(fileName(tab, last, days), last) }, icon('an-download'), 'Exportar');
@@ -598,7 +637,7 @@ export async function mount(area, ctx, { releituraMs: rereadMs = REREAD_MS } = {
       if (withNothing(data)) {
         nodes =
           tab === 'overview'
-            ? [head(), empty({ title: 'Nenhuma sessão ainda', text: 'Os números aparecem quando o console registrar a primeira sessão do Claude Code.' })]
+            ? [head(), empty({ title: words('Nenhuma sessão ainda'), text: words('Os números aparecem quando o console registrar a primeira sessão do Claude Code.') })]
             : [head([selector()]), tabs('cost'), empty({ title: `Nenhum custo nos últimos ${days} dias`, text: 'Escolha um período maior ou volte depois de usar o Claude Code.' })];
       } else nodes = [head(actions(data)), ...(tab === 'cost' ? costScreen(data) : overviewScreen(data))];
       area.replaceChildren(...nodes);
