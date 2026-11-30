@@ -126,6 +126,21 @@ describe('#754 the mode module', () => {
     assert.equal(modeModule.appMode(), 'dev');
   });
 
+  test('the icon follows the mode, like the theme button: the briefcase in Dev, the terminal in Projeto (#754)', () => {
+    const drawn = (button: ElementoFalso) => iconOf(button)?.innerHTMLFalso ?? '';
+    const { button } = mount();
+    assert.match(drawn(button), /M16 20V4/, 'briefcase in Dev');
+    assert.doesNotMatch(drawn(button), /4 17 10 11 4 5/);
+    button.click();
+    assert.match(drawn(button), /4 17 10 11 4 5/, 'terminal in Projeto');
+    assert.doesNotMatch(drawn(button), /M16 20V4/);
+    assert.equal(button.getAttribute('aria-label'), 'Ver como Dev', 'the label stays the action');
+    button.click();
+    assert.match(drawn(button), /M16 20V4/, 'back to the briefcase');
+    const saved = mount('project');
+    assert.match(drawn(saved.button), /4 17 10 11 4 5/, 'a saved Projeto draws the terminal from the first paint');
+  });
+
   test('the click goes to Projeto: stored, on <html>, in the state labels and in the display, and the label offers Dev', () => {
     const { button, root } = mount();
     button.click();

@@ -3,9 +3,11 @@
 // #755: the keys of the Mural (wall-keys.js) are bare letters that this file never reads, and typing in the field of the dialog is left alone by them.
 // #755: the field keeps the focus, the arrows move `aria-activedescendant`, Enter opens the row through the shell's `navigate`, Esc closes and the focus goes back.
 // #755: in Projeto the screens the bar hides are found too, tagged "Fora da barra", so nothing becomes unreachable (ADR-0028).
+// #754: and in Projeto they carry the words of Projeto too (item 8 of the review of the UX), so a hidden screen has the name the person knows.
 
 import { el, icon } from './dom.js';
 import { appMode } from './mode.js';
+import { words } from './words.js';
 import { isRemote, itemHref, machineLabel } from './machine-filter.js';
 import { trapFocus } from './popover.js';
 import { sidebarSections } from './screens.js';
@@ -45,7 +47,7 @@ function screenEntries(screens, mode) {
   const bar = sidebarSections(screens, undefined, mode).flatMap((s) => s.items.map((t) => ({ id: t.id, label: t.item.label, href: t.route, iconName: t.item.icon, outOfBar: false })));
   if (mode !== 'project') return bar;
   const shown = new Set(bar.map((e) => e.id));
-  return [...bar, ...screens.filter((t) => t.item && !shown.has(t.id)).map((t) => ({ id: t.id, label: t.item.label, href: t.route, iconName: t.item.icon, outOfBar: true }))];
+  return [...bar, ...screens.filter((t) => t.item && !shown.has(t.id)).map((t) => ({ id: t.id, label: words(t.item.label), href: t.route, iconName: t.item.icon, outOfBar: true }))];
 }
 
 function sessionEntries(items) {
@@ -53,7 +55,7 @@ function sessionEntries(items) {
     .filter((s) => s && typeof s.id === 'string' && s.id)
     .map((s) => {
       const { kind, label } = stateOfSession({ attention: s.attention, status: s.status });
-      return { id: s.id, label: typeof s.title === 'string' && s.title ? s.title : 'Sessão sem título', href: itemHref(s), kind, stateText: label, machine: machineLabel(s).text, remote: isRemote(s) };
+      return { id: s.id, label: typeof s.title === 'string' && s.title ? s.title : words('Sessão sem título'), href: itemHref(s), kind, stateText: label, machine: machineLabel(s).text, remote: isRemote(s) };
     });
 }
 
@@ -151,14 +153,14 @@ export function createCommandSearch({ host, read, navigate = null, screens, back
       });
       groups.push(el('div', { role: 'group', class: 'cs-group', 'aria-labelledby': titleId }, el('div', { role: 'presentation', class: 'cs-group-title', id: titleId }, name), ...items));
     };
-    group('Sessões', 'sessions', found.sessions, sessionRow);
+    group(words('Sessões'), 'sessions', found.sessions, sessionRow);
     group('Telas', 'screens', found.screens, screenRow);
     list.replaceChildren(...groups);
     count = rows.length;
     active = Math.min(active, Math.max(0, count - 1));
     const parts = [count ? `${count} ${count === 1 ? 'resultado' : 'resultados'}` : 'Nada encontrado'];
-    if (pending && !sessions.length) parts.push('Buscando sessões');
-    else if (failed) parts.push('Sessões indisponíveis agora');
+    if (pending && !sessions.length) parts.push(words('Buscando sessões'));
+    else if (failed) parts.push(words('Sessões indisponíveis agora'));
     status.textContent = parts.join(' · ');
     input.setAttribute('aria-expanded', String(count > 0));
     paintActive();
@@ -212,7 +214,7 @@ export function createCommandSearch({ host, read, navigate = null, screens, back
     query = '';
     active = 0;
     const listId = `cs-${opening}-list`;
-    input = el('input', { class: 'cs-input', type: 'text', role: 'combobox', 'aria-label': 'Buscar sessão ou tela', 'aria-controls': listId, 'aria-expanded': 'true', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: 'Buscar sessão ou tela' });
+    input = el('input', { class: 'cs-input', type: 'text', role: 'combobox', 'aria-label': words('Buscar sessão ou tela'), 'aria-controls': listId, 'aria-expanded': 'true', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false', placeholder: words('Buscar sessão ou tela') });
     list = el('div', { class: 'cs-list', role: 'listbox', id: listId, 'aria-label': 'Resultados' });
     status = el('div', { class: 'cs-status', role: 'status', 'aria-live': 'polite' });
     const closeButton = el('button', { type: 'button', class: 'cs-close', 'aria-label': 'Fechar' }, icon('x'));

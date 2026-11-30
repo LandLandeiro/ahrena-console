@@ -107,7 +107,7 @@ export function extractJs(source) {
   const context = (start) => {
     const before = source.slice(Math.max(0, start - 80), start)
     const head = source.slice(lineStart(start), start)
-    const keyMatch = /(?:^|[{,(])\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*$/.exec(head)
+    const keyMatch = /(?:^|[{,(])\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*(?:words\(\s*)?$/.exec(head)
     const key = keyMatch ? (keyMatch[1] ?? keyMatch[2] ?? keyMatch[3]) : null
     let tag = null
     for (const m of head.matchAll(/\bel\(\s*['"]([a-z0-9]+)['"]/g)) tag = m[1]

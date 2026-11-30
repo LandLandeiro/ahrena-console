@@ -210,3 +210,9 @@ node --test --test-concurrency=1 test/voice-lint.test.mjs
 ```
 
 It is a ratchet: a new violation fails, and a violation fixed must leave `test/voice-lint.baseline.json` (`VOICE_LINT_SHRINK=1` removes it).
+
+## Projeto mode words (#754, ADR-0028)
+
+`words.js` is the one map of the words of the Projeto mode: `words(text)` returns the Projeto phrase for an exact Dev phrase (and the regex rules for
+"sessão", "Executar" and where a conversation runs), `inProject()` says which mode is on. Screens call `words()` where they draw, so a switch of the
+mode redraws them with the new words and user content is never rewritten. `view-keep.js` keeps the scroll and the focused control across that redraw.

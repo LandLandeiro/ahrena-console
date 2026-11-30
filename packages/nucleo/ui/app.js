@@ -5,7 +5,7 @@ import { write, read } from './api.js';
 import { startLive } from './live.js';
 import { header } from './dom.js';
 import { error, empty } from './states.js';
-import { findScreen, litItem, SCREENS, tabsFor } from './screens.js';
+import { findScreen, litItem, SCREENS, screenSub, screenTitle, tabsFor } from './screens.js';
 import { createNav } from './nav.js';
 import { afterWrite, createCounts } from './counts.js';
 import { internalRoute } from './internal-link.js';
@@ -13,6 +13,7 @@ import { createGithubFooter, connectionChanged } from './github-connect.js';
 import { createAppUpdate, appUpdateChanged, hasUpdate } from './app-update.js';
 import { createTheme } from './theme.js';
 import { createModeButton, onModeChange, appMode } from './mode.js';
+import { captureView, restoreView } from './view-keep.js';
 import { createScreenTabs } from './screen-tabs.js';
 import { createLiveBlock } from './live-block.js';
 import { createAccountMenu } from './account-menu.js';
@@ -209,7 +210,7 @@ async function showScreen() {
   highlight(litItem(screen, params));
   openScreenId = screen.id;
   screenTabs.draw(tabsFor(screen.id, appMode()));
-  document.title = `Ahrena Console · ${screen.title}`;
+  document.title = `Ahrena Console · ${screenTitle(screen)}`;
   if (!screen.file) return showUnbuilt(screen, params);
   const ctx = screenContext(params, leave);
   swap.begin(screen.id);
@@ -241,7 +242,7 @@ function showNotFound() {
 function showUnbuilt(screen, params) {
   swap.settle();
   area.replaceChildren(
-    header({ icon: screen.icon, title: screen.title, sub: screen.sub ?? params.id ?? null }),
+    header({ icon: screen.icon, title: screenTitle(screen), sub: screenSub(screen) ?? params.id ?? null }),
     empty({ title: 'Esta tela ainda não existe', text: 'Ela chega na próxima versão do console.' }),
   );
   drawLive();
@@ -319,7 +320,12 @@ addEventListener('popstate', open);
 onModeChange(() => {
   // The Dev-only tabs (Eventos, Orquestração) follow the mode; the open screen keeps its own tab (#754).
   if (openScreenId) screenTabs.draw(tabsFor(openScreenId, appMode()));
-  if (listeners.mode.size === 0) return ((keepDrawer = true), open());
+  // #754: opening again redraws the screen with the new words; the scroll and the focused control of the old draw come back (ADR-0028).
+  if (listeners.mode.size === 0) {
+    const kept = captureView(area);
+    keepDrawer = true;
+    return open().then(() => restoreView(kept, area));
+  }
   for (const f of [...listeners.mode]) f();
 });
 

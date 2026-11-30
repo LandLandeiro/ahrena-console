@@ -19,6 +19,7 @@ import { downNotice, downText, isMachineUnreachable, LOCAL, LOCAL_LABEL, machine
 import { attentionOf, isBlocked, isIdle, isYourTurn, reasonLabel, attentionDot } from '../attention.js';
 import { kindLabel, needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
 import { stateIcon, stateOfSession, stateTag } from '../state-icon.js';
+import { inProject, words } from '../words.js';
 
 // ---------- Formatos ----------
 
@@ -98,7 +99,7 @@ export function idleNote(attention, since, now = Date.now()) {
     first_prompt: when ? `aberta no prompt há ${when}, sem o primeiro pedido` : 'aberta no prompt, sem o primeiro pedido',
   }[attentionOf(attention)?.reason ?? ''];
   if (isYourTurn(attention)) return `${reasonLabel(attention)} · ${what}.`;
-  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. Nada trava a sessão.`;
+  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. ${words('Nada trava a sessão.')}`;
 }
 
 /** Texto com `código` entre crases: cada pedaço vira nó de texto ou `<code>`, nunca HTML. */
@@ -140,6 +141,11 @@ const TABS_LIST = [
   { id: 'workflow', rotulo: 'Workflow', create: workflowTab },
   { id: 'decisions', rotulo: 'Decisões', create: decisionsTab },
 ];
+
+// #754, ADR-0028: Projeto hides the tabs that read as the record of a process: Linha do tempo and Workflow.
+const PROJECT_HIDDEN_TABS = new Set(['timeline', 'workflow']);
+/** #754: The tabs of the current mode, in the order of the bar. */
+const tabsNow = () => TABS_LIST.filter((a) => !(inProject() && PROJECT_HIDDEN_TABS.has(a.id)));
 
 let cssLoaded = false;
 function loadCss() {
@@ -183,12 +189,12 @@ export function remoteDetailContext(ctx, base, machineId, { onRead = () => {}, o
           throw quiet;
         }
         const t = m.held ? downText(m) : null;
-        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. As sessões de lá voltam quando ela responder.`);
+        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. ${words('As sessões de lá voltam quando ela responder.')}`);
         Object.assign(told, { status: e.status, body: e.body });
         throw told;
       }
     },
-    write: () => Promise.reject(Object.assign(new Error(REMOTE_READ_ONLY), { name: 'WriteError', status: 0 })),
+    write: () => Promise.reject(Object.assign(new Error(words(REMOTE_READ_ONLY)), { name: 'WriteError', status: 0 })),
   };
 }
 
@@ -231,16 +237,16 @@ export async function mount(area, ctx) {
     });
   }
   const top = el('div', { class: 'sd-top' });
-  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': 'Abas da sessão' });
+  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': words('Abas da sessão') });
   const body = el('div', { class: 'sd-body', role: 'tabpanel' });
-  area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
+  area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
 
   let headData = null;
   /* #759: The plan the Agentes read already gives (`/agents`, `tasks`): the header says "2 de 5" and the Conversa draws the plan beside it. */
   let plan = null;
   /* #759: `#responder` (A2 c): the Conversa with the reply field focused, where "Sua vez" and the card of the question lead. */
   const wantsReply = location.hash === '#responder';
-  let tab = wantsReply ? 'conversation' : (location.hash.slice(1) && TABS_LIST.some((a) => a.id === location.hash.slice(1))) ? location.hash.slice(1) : null;
+  let tab = wantsReply ? 'conversation' : (location.hash.slice(1) && tabsNow().some((a) => a.id === location.hash.slice(1))) ? location.hash.slice(1) : null;
   const labels = {};
   const tabScreens = Object.fromEntries(
     TABS_LIST.map((a) => [a.id, a.create(ctx, base, { head: () => headData, plan: () => plan, setLabel: (t) => ((labels[a.id] = t ?? undefined), drawTabs()), remote: remoteId ? { id: remoteId } : null })]),
@@ -273,7 +279,7 @@ export async function mount(area, ctx) {
 
   function drawTabs() {
     tabs.replaceChildren(
-      ...TABS_LIST.map((a) => {
+      ...tabsNow().map((a) => {
         // Até a aba dizer o dela, Agentes e Linha do tempo usam as contagens do topo.
         const fallback = { agents: headData?.counts.agents, timeline: headData ? num(headData.counts.events) : null }[a.id];
         const label = labels[a.id] ?? fallback;
@@ -313,7 +319,7 @@ export async function mount(area, ctx) {
       if (!headData) {
         area.replaceChildren(
           e.status === 404
-            ? empty({ title: 'Sessão não encontrada', text: `O núcleo não conhece a sessão ${id}.`, action: { label: 'Voltar para Sessões', icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
+            ? empty({ title: words('Sessão não encontrada'), text: words(`O núcleo não conhece a sessão ${id}.`), action: { label: words('Voltar para Sessões'), icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
             : error({ text: e.message, retry: () => first() }),
         );
       } else {
@@ -327,7 +333,7 @@ export async function mount(area, ctx) {
   // #765: until the head answers, the header is what the list knew (title, state, reason) and the body says it is loading.
   function paintSeed() {
     const seed = headData ? null : seedOf(id);
-    if (!seed) return area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
+    if (!seed) return area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
     top.replaceChildren(backLink(), el('div', { class: 'sd-head-row' }, el('div', { class: 'sd-meta' }, statusPill(seed.status, seed.attention))), el('h1', {}, seed.title));
     body.replaceChildren(loading({ label: 'Carregando', blocks: 2 }));
     area.replaceChildren(noticeSlot, top, body);
@@ -394,7 +400,7 @@ export async function mount(area, ctx) {
 // ---------- Topo (A5) ----------
 
 function backLink() {
-  return el('a', { class: 'sd-back', href: '/ui/sessions', title: 'Voltar para Sessões', 'aria-label': 'Voltar para Sessões' }, icon('back'), el('span', {}, 'Sessões'));
+  return el('a', { class: 'sd-back', href: '/ui/sessions', title: words('Voltar para Sessões'), 'aria-label': words('Voltar para Sessões') }, icon('back'), el('span', {}, words('Sessões')));
 }
 
 /** #759: "às 15:31" today, "em 18/10, 09:10" another day. */
@@ -421,9 +427,10 @@ function drawTop(c, { refresh, write, source = null, plan = null, reply }) {
     { class: 'sd-meta' },
     statusPill(s.status, s.attention, { fraction }),
     kind === 'working' && plan?.total ? el('span', { class: 'sd-plan-count' }, `${num(plan.done)} de ${num(plan.total)}`) : null,
-    el('span', { class: 'sd-where' }, icon(c.machine?.label ? 'server' : 'laptop'), machineLabel),
-    el('span', { class: 'sd-since' }, `começou ${startedAt(s.startedAt)}`),
-    config,
+    // #754: Projeto keeps the state and the plan; the machine, the start and "Configuração em vigor" are the record of a process.
+    ...(inProject()
+      ? []
+      : [el('span', { class: 'sd-where' }, icon(c.machine?.label ? 'server' : 'laptop'), machineLabel), el('span', { class: 'sd-since' }, `começou ${startedAt(s.startedAt)}`), config]),
   );
   const actions = el(
     'div',
@@ -443,6 +450,8 @@ function drawTop(c, { refresh, write, source = null, plan = null, reply }) {
   /* #759: The card only when the session is stuck (or stopped by an error); idle and "Sua vez" (ADR-0028) get one muted line. Both lead to the reply field. */
   const blocked = isBlocked(s.attention) || s.status === 'error';
   const notice = s.banner && blocked ? band(c, reply) : isIdle(s.attention) || isYourTurn(s.attention) ? idleLine(c, reply) : null;
+  // #754: Projeto also drops the id and duration, the folder and the line of the tunnel.
+  if (inProject()) return [backLink(), el('div', { class: 'sd-head-row' }, meta, actions), el('h1', {}, s.title), notice].filter(Boolean);
   return [backLink(), el('div', { class: 'sd-head-row' }, meta, actions), el('h1', {}, s.title), pills, folder, source, notice].filter(Boolean);
 }
 
@@ -471,8 +480,30 @@ export function bandTitle(session) {
   return reason ? `${stateLabel('blocked')} · ${reason}.` : `${stateLabel('blocked')}.`;
 }
 
+/** #754: in Projeto the notice keeps its action, and the command waits behind "Ver o comando". */
+function projectBand(c, reply) {
+  const f = c.session.banner;
+  const text = c.command ? f.text.replace(c.command, '').replace(/\s+/g, ' ').trim() : f.text;
+  // #754: The command enters the DOM only when asked for, so it is not in the text of the notice before the click.
+  const slot = el('span', {});
+  const see = el('button', { type: 'button', class: 'sd-see', 'aria-expanded': 'false' }, 'Ver o comando');
+  see.addEventListener('click', () => {
+    const open = see.getAttribute('aria-expanded') !== 'true';
+    see.setAttribute('aria-expanded', open ? 'true' : 'false');
+    slot.replaceChildren(...(open ? [el('code', { class: 'sd-code' }, c.command)] : []));
+  });
+  return el(
+    'section',
+    { class: `sd-band sd-t-${f.type}`, role: f.type === 'error' ? 'alert' : 'status' },
+    icon(f.type === 'error' ? 'error' : 'shield'),
+    el('p', {}, el('b', {}, bandTitle(c.session)), ' ', ...withCode(text), `. Há ${ago(f.since).replace('agora', 'menos de 1 min')}.`, ' ', ...(c.command ? [see, ' ', slot] : [])),
+    replyButton(reply),
+  );
+}
+
 function band(c, reply) {
   const f = c.session.banner;
+  if (inProject()) return projectBand(c, reply);
   return el(
     'section',
     { class: `sd-band sd-t-${f.type}`, role: f.type === 'error' ? 'alert' : 'status' },
@@ -517,6 +548,15 @@ function number(iconName, label, value, detail) {
 }
 
 function agents(a, sessionAttention = null, sessionId = null) {
+  const t0 = a.tasks;
+  if (inProject()) {
+    // #754: Projeto keeps the plan and the agents; the numbers, the tools and the flow of tokens are the process.
+    const depths = agentDepths(a.agents);
+    return [
+      el('section', { class: 'card sd-block' }, el('header', {}, el('div', { class: 'eyebrow' }, icon('tasks'), 'Progresso das tarefas')), t0 && t0.total ? progress(t0) : el('p', { class: 'sd-none' }, 'Sem plano nesta conversa.')),
+      el('section', { class: 'sd-tree' }, el('div', { class: 'eyebrow' }, icon('robot'), `Agentes · ${a.agents.length}`), ...a.agents.map((g) => node(g, sessionAttention, sessionId, depths[g.id] ?? 0))),
+    ];
+  }
   const n = a.numbers;
   const numbers = el(
     'div',
@@ -640,8 +680,9 @@ function planCard(t) {
 function usageCard(c) {
   const rows = [
     c.cost ? ['Gasto até agora', usd(c.cost.usd), false] : null,
-    c.session.model ? ['Modelo', modelName(c.session.model), false] : null,
-    c.branch ? ['Branch', c.branch, true] : null,
+    // #754: Projeto keeps what was spent; the model and the branch are the process.
+    c.session.model && !inProject() ? ['Modelo', modelName(c.session.model), false] : null,
+    c.branch && !inProject() ? ['Branch', c.branch, true] : null,
   ].filter(Boolean);
   if (!rows.length) return null;
   return el('dl', { class: 'card sd-usage' }, ...rows.map(([name, value, code]) => el('div', { class: 'sd-kv' }, el('dt', {}, name), el('dd', { class: code ? 'mono' : '' }, value))));
@@ -676,7 +717,7 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
   const { short, full } = g.type === 'main' ? { short: g.name, full: null } : subagentNodeName(g.agentType ?? g.description ?? g.name);
   const sub =
     g.type === 'main'
-      ? [modelName(g.model), g.turns !== null ? `${num(g.turns)} turno${g.turns === 1 ? '' : 's'}` : null]
+      ? [inProject() ? null : modelName(g.model), inProject() ? null : g.turns !== null ? `${num(g.turns)} turno${g.turns === 1 ? '' : 's'}` : null]
       : [full, g.agentType ? (g.description ?? g.task) : g.task, duration(end - Date.parse(g.start))];
   const isSub = g.type === 'subagent';
   const routeId = sessionId ? agentRouteId(sessionId, g.id) : g.id;
@@ -691,7 +732,7 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
     attributes,
     el('span', { class: 'sd-ico' }, icon(g.type === 'main' ? 'robot' : 'subagent')),
     el('div', { class: 'sd-text' }, el('b', { title: g.name }, short), el('small', { title: sub.filter(Boolean).join(' · ') }, sub.filter(Boolean).join(' · '))),
-    el('span', { class: 'mono sd-cost' }, g.costUsd === null ? '' : usd(g.costUsd)),
+    el('span', { class: 'mono sd-cost' }, g.costUsd === null || inProject() ? '' : usd(g.costUsd)),
     statusPill(g.status, g.type === 'main' && (g.status === 'waiting' || g.status === 'error') ? sessionAttention : null),
     isSub && sessionId ? el('span', { class: 'sd-go', 'aria-hidden': 'true' }, icon('chevron-right')) : null,
   );
@@ -1003,8 +1044,8 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
           'header',
           {},
           el('b', {}, you ? 'Você' : 'Assistente'),
-          m.model ? el('span', { class: 'sd-pill mono' }, modelName(m.model)) : null,
-          m.tokens ? el('span', { class: 'sd-pill mono', title: 'Tokens de entrada e de saída' }, `↓ ${tokens(m.tokens.input)} · ↑ ${tokens(m.tokens.output)}`) : null,
+          m.model && !inProject() ? el('span', { class: 'sd-pill mono' }, modelName(m.model)) : null,
+          m.tokens && !inProject() ? el('span', { class: 'sd-pill mono', title: 'Tokens de entrada e de saída' }, `↓ ${tokens(m.tokens.input)} · ↑ ${tokens(m.tokens.output)}`) : null,
           el('time', { class: 'mono', datetime: m.at }, HOUR.format(new Date(m.at))),
         ),
         done.length ? activity(done) : null,
@@ -1026,7 +1067,7 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
       { type: 'button', class: 'sd-activity-head', 'aria-expanded': isOpen ? 'true' : 'false' },
       icon(isOpen ? 'chevron-down' : 'chevron-right'),
       el('span', { class: 'sd-activity-count' }, `${num(tools.length)} aç${tools.length === 1 ? 'ão' : 'ões'}`),
-      el('span', { class: 'sd-activity-names' }, names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '')),
+      inProject() ? null : el('span', { class: 'sd-activity-names' }, names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '')),
       failed ? el('span', { class: 'sd-e-error' }, icon('error'), `${num(failed)} com erro`) : null,
     );
     head.addEventListener('click', () => {
@@ -1042,7 +1083,7 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
 
   function tool(f) {
     // A que pede permissão já vem aberta, como no C5; a pessoa pode fechar.
-    const isOpen = opened.has(f.id) || (f.state === 'permission' && !closed.has(f.id));
+    const isOpen = opened.has(f.id) || (f.state === 'permission' && !closed.has(f.id) && !inProject());
     const st = TOOL_STATE[f.state];
     const detail = el(
       'div',
@@ -1055,9 +1096,12 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
       'button',
       { type: 'button', class: 'sd-tool-head', 'aria-expanded': isOpen ? 'true' : 'false' },
       icon(isOpen ? 'chevron-down' : 'chevron-right'),
-      el('b', { class: 'mono sd-name', title: f.name }, shortTool(f.name)),
-      el('span', { class: 'mono sd-summary' }, f.summary ?? ''),
-      st ? el('span', { class: `mono sd-situation sd-e-${f.state}` }, icon(st.icone), st.rotulo) : null,
+      ...(inProject() && f.state === 'permission'
+        ? [el('b', { class: 'sd-name' }, 'Ver o comando')]
+        : inProject()
+          ? [el('span', { class: 'mono sd-summary' }, f.summary ?? '')]
+          : [el('b', { class: 'mono sd-name', title: f.name }, shortTool(f.name)), el('span', { class: 'mono sd-summary' }, f.summary ?? '')]),
+      st && !inProject() ? el('span', { class: `mono sd-situation sd-e-${f.state}` }, icon(st.icone), st.rotulo) : null,
     );
     headData.addEventListener('click', () => {
       const open = detail.hidden;
@@ -1067,6 +1111,9 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
       (open ? opened : closed).add(f.id);
       (open ? closed : opened).delete(f.id);
     });
+    if (inProject() && f.state === 'permission') {
+      return el('div', { class: 'sd-tool sd-asks' }, el('p', { class: 'sd-asking' }, icon('shield'), el('b', {}, stateLabel('permission'))), headData, detail);
+    }
     return el('div', { class: `sd-tool${f.state === 'permission' ? ' sd-asks' : ''}` }, headData, detail);
   }
 

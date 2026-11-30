@@ -47,10 +47,10 @@ describe('The switch of screen keeps its order of effects (#759)', () => {
     inOrder('highlight(litItem(screen, params))', [
       'openScreenId = screen.id;',
       'screenTabs.draw(tabsFor(screen.id, appMode()));',
-      'document.title = `Ahrena Console · ${screen.title}`;',
+      'document.title = `Ahrena Console · ${screenTitle(screen)}`;',
       'if (!screen.file)',
       'swap.settle();',
-      'header({ icon: screen.icon, title: screen.title, sub: screen.sub ?? params.id ?? null })',
+      'header({ icon: screen.icon, title: screenTitle(screen), sub: screenSub(screen) ?? params.id ?? null })',
       "empty({ title: 'Esta tela ainda não existe', text: 'Ela chega na próxima versão do console.' })",
       'drawLive();',
     ]);

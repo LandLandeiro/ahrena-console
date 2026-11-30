@@ -3,6 +3,7 @@
 
 import { isBlocked, isIdle } from './attention.js';
 import { stateOfSession } from './state-icon.js';
+import { words } from './words.js';
 
 /** The sections in the order they are drawn. */
 export const SECTION_IDS = ['blocked', 'active', 'idle', 'completed'];
@@ -34,7 +35,7 @@ export function summaryOf(counts) {
   const lead = counts.blocked > 0 ? `${many(counts.blocked, 'sessão precisa', 'sessões precisam')} de você.` : 'Nada precisa de você agora.';
   const parts = [counts.active > 0 ? `${counts.active} trabalhando` : null, counts.idle > 0 ? `${counts.idle} em pausa` : null, counts.completed > 0 ? many(counts.completed, 'concluída', 'concluídas') : null].filter(Boolean);
   const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}` : (parts[0] ?? '');
-  return { lead, rest: text ? `${text}.` : '' };
+  return { lead: words(lead), rest: text ? `${text}.` : '' };
 }
 
 /** The whole sentence as one text, the one the live region reads. */

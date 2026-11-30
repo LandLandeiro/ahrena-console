@@ -360,8 +360,8 @@ describe('#754 C: the tab row', () => {
 
   test('Orquestração is Dev only; in Projeto the usage row is Custo, Resumo (#754)', () => {
     assert.deepEqual(tabsFor('analytics', 'dev').tabs.map((t: { label: string }) => t.label), ['Uso', 'Orquestração', 'Resumo']);
-    assert.deepEqual(tabsFor('analytics', 'project').tabs.map((t: { label: string }) => t.label), ['Uso', 'Resumo']);
-    assert.deepEqual(tabsFor('workflows', 'project').tabs.map((t: { label: string }) => t.label), ['Uso', 'Orquestração', 'Resumo'], 'the open screen keeps its tab');
+    assert.deepEqual(tabsFor('analytics', 'project').tabs.map((t: { label: string }) => t.label), ['Custo', 'Resumo']);
+    assert.deepEqual(tabsFor('workflows', 'project').tabs.map((t: { label: string }) => t.label), ['Custo', 'Orquestração', 'Resumo'], 'the open screen keeps its tab');
     assert.equal(findScreen('/ui/workflows').screen.id, 'workflows', 'the route still opens');
   });
 
@@ -373,7 +373,7 @@ describe('#754 C: the tab row', () => {
     assert.deepEqual(names('sessions', 'dev'), ['Sessões', 'Sessões', 'Encerradas', 'Por estado', 'Eventos']);
     assert.deepEqual(names('sessions', 'project'), ['Conversas', 'Conversas', 'Encerradas', 'Por estado']);
     assert.deepEqual(names('analytics', 'dev'), ['Uso e custo', 'Uso', 'Orquestração', 'Resumo']);
-    assert.deepEqual(names('analytics', 'project'), ['Custo', 'Uso', 'Resumo']);
+    assert.deepEqual(names('analytics', 'project'), ['Custo', 'Custo', 'Resumo']);
     assert.deepEqual(names('decisions', 'dev'), ['Decisões', 'Nas sessões', 'Técnicas', 'Produto']);
     assert.deepEqual(names('decisions', 'project'), ['Decisões', 'Nas conversas', 'Técnicas', 'Produto']);
     const host = new ElementoFalso('div');

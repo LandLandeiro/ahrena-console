@@ -14,6 +14,7 @@ import { agentMonogram } from '../agent-monogram.js';
 import { lastAvailability, loadAvailability, messageAction, useMessageStyle } from './session-message.js';
 import { openAction } from '../open-action.js';
 import { stateLabel } from '../state-labels.js';
+import { inProject, words } from '../words.js';
 import { newSessionButton } from '../new-session.js';
 import { createMachineFilter, isRemote, itemHref, itemKey, machineLabel, machineTag, queryWithMachine, remoteParts, whereText } from '../machine-filter.js';
 
@@ -167,6 +168,17 @@ export const COLUMNS = [
   ['c-open', 'Abrir', false],
 ];
 
+// #754, ADR-0028: Projeto keeps three columns of the table "O que some e o que fica" (title, state, last activity), with their own names; a column
+// that is not here is not drawn in Projeto, in its header nor in its row.
+const PROJECT_COLUMNS = new Map([
+  ['c-session', 'Conversa'],
+  ['c-status', 'Estado'],
+  ['c-activity', 'Atualizada'],
+]);
+
+/** The columns of the table in the current mode: `[className, label, shown]`, in order. */
+export const columnsNow = () => (inProject() ? COLUMNS.filter(([c]) => PROJECT_COLUMNS.has(c)).map(([c, , shown]) => [c, PROJECT_COLUMNS.get(c), shown]) : COLUMNS);
+
 /**
  * #61: whether a row can have a live process to message. A completed session ended its process, so
  * it is "sem processo vivo" without asking the core; the others are asked (only the rows on screen).
@@ -260,13 +272,13 @@ export async function mount(area, ctx) {
 
   const head = header({
     icon: 'sessions',
-    title: 'Sessões',
+    title: words('Sessões'),
     sub: null,
     actions: [el('button', { type: 'button', class: 'btn', onClick: () => read() }, icon('refresh'), 'Atualizar'), newSessionButton({ read: ctx.read, write: ctx.write })],
   });
 
   // ---------- filtros ----------
-  const search = el('input', { type: 'search', placeholder: 'Buscar sessões…', 'aria-label': 'Buscar sessões', value: state.search, maxlength: 200 });
+  const search = el('input', { type: 'search', placeholder: words('Buscar sessões…'), 'aria-label': words('Buscar sessões'), value: state.search, maxlength: 200 });
   let searchWait = null;
   search.addEventListener('input', () => {
     clearTimeout(searchWait);
@@ -276,12 +288,12 @@ export async function mount(area, ctx) {
   const dirSlot = el('span', { class: 'dir-slot' });
   const orderSlot = el('span', { class: 'order-slot' });
   const invert = el('button', { type: 'button', class: 'field square', 'aria-label': 'Inverter a ordem', title: 'Inverter a ordem', onClick: () => change({ direction: state.direction === 'desc' ? 'asc' : 'desc', page: 1 }) }, icon('invert'));
-  const pills = el('div', { class: 'seg', role: 'group', 'aria-label': 'Estado' });
+  const pills = el('div', { class: 'seg', role: 'group', 'aria-label': inProject() ? 'Estado' : 'Status' });
   for (const [v, label] of PILLS) pills.append(el('button', { type: 'button', 'data-status': v, onClick: () => change({ status: v, page: 1 }) }, label, el('b', { class: 'sessions-pill-count' })));
   // With a remote, the machine filter and the status pills share a row of their own (in 1100 they fold
   // into two); with none, the pills stay where they always were.
   const statusSlot = el('span', { class: 'sessions-status-slot' }, pills);
-  const filters = el('div', { class: 'card filters' }, searchField, dirSlot, orderSlot, invert, statusSlot);
+  const filters = el('div', { class: 'card filters' }, searchField, ...(inProject() ? [] : [dirSlot, orderSlot, invert]), statusSlot);
 
   function placeMachineFilter() {
     const control = machines.control();
@@ -294,7 +306,7 @@ export async function mount(area, ctx) {
     statusSlot.replaceChildren(control, el('span', { class: 'sessions-status-group' }, el('span', { class: 'sessions-filter-label' }, 'Estado'), pills));
   }
 
-  const firstRead = loading({ label: 'Carregando as sessões' });
+  const firstRead = loading({ label: words('Carregando as sessões') });
   firstRead.setAttribute('data-swap-pending', '');
   const body = el('div', { class: 'sessions-body' }, firstRead);
   area.replaceChildren(head, machines.notices, filters, body);
@@ -395,20 +407,25 @@ export async function mount(area, ctx) {
   function row(s) {
     // Issue 243 (C49): a remote session opens its Detail with `?machine=<id>`.
     const target = itemHref(s);
-    const tr = el(
-      'tr',
-      { class: 'session-row', 'data-key': itemKey(s) },
+    // #754: Projeto names the conversation and nothing technical beside it: no folder, id, account or machine.
+    const project = inProject();
+    const cells = {
       /* #759: the title is the session's name; the folder and the id are the secondary line. */
-      el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentMonogram(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), metaOf(s)))),
-      el('td', { class: 'st' }, stateCell(s.status, s.attention)),
-      el('td', { class: 'mach' }, machineCell(s)),
-      /* #759: "rodando ·" is plain text, never a state colour: a paused session is not working. */
-      el('td', { class: 'mono dur' }, s.running ? el('span', { class: 'sessions-running' }, 'rodando ·') : null, s.running ? ' ' : null, el('span', {}, duration(s.durationMs))),
-      el('td', { class: 'when', title: new Date(s.lastActivity).toLocaleString('pt-BR') }, age(s.lastActivity)),
-      messageTd(s),
-      // Empty when there is nothing to open: the column keeps its width, the others stay aligned.
-      el('td', { class: 'sessions-open' }, openAction({ id: s.id, open: s.open, machine: s.machine }, { size: 'icon', write: ctx.write, machine: s.machine?.label ?? null })),
-    );
+      'c-session': el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentMonogram(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), project ? null : metaOf(s)))),
+      'c-status': el('td', { class: 'st' }, stateCell(s.status, s.attention)),
+      'c-activity': el('td', { class: 'when', title: new Date(s.lastActivity).toLocaleString('pt-BR') }, age(s.lastActivity)),
+    };
+    if (!project) {
+      Object.assign(cells, {
+        'c-machine': el('td', { class: 'mach' }, machineCell(s)),
+        /* #759: "rodando ·" is plain text, never a state colour: a paused session is not working. */
+        'c-duration': el('td', { class: 'mono dur' }, s.running ? el('span', { class: 'sessions-running' }, 'rodando ·') : null, s.running ? ' ' : null, el('span', {}, duration(s.durationMs))),
+        'c-message': messageTd(s),
+        // Empty when there is nothing to open: the column keeps its width, the others stay aligned.
+        'c-open': el('td', { class: 'sessions-open' }, openAction({ id: s.id, open: s.open, machine: s.machine }, { size: 'icon', write: ctx.write, machine: s.machine?.label ?? null })),
+      });
+    }
+    const tr = el('tr', { class: 'session-row', 'data-key': itemKey(s) }, ...columnsNow().map(([className]) => cells[className]));
     tr.addEventListener('click', (ev) => {
       if (ev.target instanceof Element && ev.target.closest('a')) return;
       ctx.navigate(target);
@@ -427,7 +444,7 @@ export async function mount(area, ctx) {
     return el(
       'div',
       { class: 'card' },
-      el('table', { class: 'table' }, el('thead', {}, el('tr', {}, ...COLUMNS.map(([className, c, shown]) => el('th', { scope: 'col', class: className }, shown ? c : el('span', { class: 'cc-sr-only' }, c))))), el('tbody', {}, ...list.items.map(row))),
+      el('table', { class: 'table' }, el('thead', {}, el('tr', {}, ...columnsNow().map(([className, c, shown]) => el('th', { scope: 'col', class: className }, shown ? c : el('span', { class: 'cc-sr-only' }, c))))), el('tbody', {}, ...list.items.map(row))),
     );
   }
 
@@ -469,8 +486,8 @@ export async function mount(area, ctx) {
     const filtering = state.status !== 'all' || state.search.trim() || state.dir;
     body.replaceChildren(
       filtering
-        ? empty({ title: 'Nenhuma sessão com esses filtros', text: 'Mude a busca, o diretório ou o status.', action: { label: 'Limpar os filtros', onClick: () => ((search.value = ''), change({ status: 'all', search: '', dir: '', page: 1 })) } })
-        : empty({ icon: 'sessions', title: 'Nenhuma sessão ainda', text: `As sessões do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'of' }) : 'desta máquina'} aparecem aqui assim que o núcleo as vê.` }),
+        ? empty({ title: words('Nenhuma sessão com esses filtros'), text: inProject() ? 'Mude a busca ou o estado.' : 'Mude a busca, o diretório ou o status.', action: { label: 'Limpar os filtros', onClick: () => ((search.value = ''), change({ status: 'all', search: '', dir: '', page: 1 })) } })
+        : empty({ icon: 'sessions', title: words('Nenhuma sessão ainda'), text: words(`As sessões do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'of' }) : 'desta máquina'} aparecem aqui assim que o núcleo as vê.`) }),
     );
   }
 

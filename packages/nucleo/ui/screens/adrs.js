@@ -12,6 +12,7 @@
 import { el, header, icon } from '../dom.js';
 import { loading, error, empty } from '../states.js';
 import { NO_GITHUB } from '../repos-format.js';
+import { inProject } from '../words.js';
 import { ADR_FOLDERS, PDR_FOLDERS, HOW_TO_WRITE, foldersText, FORMAT_LABEL, KINDS, STATUS_FILTERS, decisionsChangeMatters, joinPt, kindOfPath, limitedBand, loadDecisionsStyle, recordRow, repoTabHref, segmented } from './adrs-common.js';
 import { connectEmptyFor, connectionChanged, isGithubNotConnected } from '../github-connect.js';
 
@@ -133,7 +134,7 @@ export async function mount(area, ctx) {
   function drawStats() {
     const t = data.totals;
     stats.replaceChildren(
-      stat(K.plural, t.records, `em ${t.reposWith} de ${t.reposRead} repositórios`, K.icon, 'accent'),
+      stat(K.plural, t.records, inProject() ? '' : `em ${t.reposWith} de ${t.reposRead} repositórios`, K.icon, 'accent'),
       stat('Aceitas', t.accepted, 'valem hoje', 'check-circle-2', 'ok'),
       stat('Propostas', t.proposed, 'esperando decisão', 'circle-dashed', 'wait'),
       stat('Substituídas', t.replaced, 'substituídas ou obsoletas', 'git-compare', 'muted'),
@@ -144,18 +145,23 @@ export async function mount(area, ctx) {
   function drawFilters() {
     const owners = data.owners ?? [];
     const [owner, repo] = filters.repo.split('/');
-    ownerSelect.replaceChildren(el('option', { value: '' }, 'Todas as organizações'), ...owners.map((o) => el('option', { value: o }, o)));
-    ownerSelect.value = owners.includes(owner) ? owner : '';
-    const repos = (data.repos ?? []).filter((r) => !ownerSelect.value || r.startsWith(`${ownerSelect.value}/`));
-    repoSelect.replaceChildren(el('option', { value: '' }, 'Todos os repositórios'), ...repos.map((r) => el('option', { value: r }, r)));
-    repoSelect.value = repo && repos.includes(filters.repo) ? filters.repo : '';
+    ownerSelect.hidden = repoSelect.hidden = inProject();
+    if (inProject()) [ownerSelect, repoSelect].forEach((x) => x.replaceChildren());
+    else {
+      ownerSelect.replaceChildren(el('option', { value: '' }, 'Todas as organizações'), ...owners.map((o) => el('option', { value: o }, o)));
+      ownerSelect.value = owners.includes(owner) ? owner : '';
+      const repos = (data.repos ?? []).filter((r) => !ownerSelect.value || r.startsWith(`${ownerSelect.value}/`));
+      repoSelect.replaceChildren(el('option', { value: '' }, 'Todos os repositórios'), ...repos.map((r) => el('option', { value: r }, r)));
+      repoSelect.value = repo && repos.includes(filters.repo) ? filters.repo : '';
+    }
     const c = data.counts;
     statusSlot.replaceChildren(segmented('Status', STATUS_FILTERS.map(([v, label, k]) => [v, `${label} ${c[k] ?? 0}`]), filters.status, (v) => setFilters({ status: v })));
   }
 
   function group(g, filtered) {
-    const records = (data.state === 'ready' ? sortRecords(g.records, filters.sort) : g.records).slice(0, filtered ? undefined : PER_GROUP);
+    const records = (data.state === 'ready' ? sortRecords(g.records, filters.sort) : g.records).slice(0, filtered || inProject() ? undefined : PER_GROUP);
     const more = !filtered && g.total > records.length;
+    if (inProject()) return el('section', { class: 'adr-group' }, el('div', { class: 'card adr-list' }, ...(data.state === 'ready' ? sortRecords(g.records, filters.sort) : g.records).map((r) => recordRow(r))));
     const meta = [g.folders.join(', '), FORMAT_LABEL[g.format] ?? g.format, `${g.total} ${g.total === 1 ? K.label : K.plural}`];
     if (K.kind === 'pdr' && g.byTypeField) meta.push('separadas das ADRs pelo campo Tipo: produto');
     return el(
@@ -188,7 +194,8 @@ export async function mount(area, ctx) {
 
   function emptyAll() {
     const folders = K.kind === 'pdr' ? PDR_FOLDERS : ADR_FOLDERS;
-    const node = empty({ icon: 'folder-search', title: `Nenhuma ${K.label} nos repositórios da conta`, text: ' ' });
+    const node = empty({ icon: 'folder-search', title: inProject() ? `Nenhuma ${K.label.toLowerCase()} ainda` : `Nenhuma ${K.label} nos repositórios da conta`, text: ' ' });
+    if (inProject()) return node.querySelector('p')?.remove(), node;
     node.querySelector('p')?.replaceChildren(foldersText(folders, { after: `, nos ${data.totals.reposRead} repositórios lidos` }));
     node.append(el('a', { class: 'btn outline', href: HOW_TO_WRITE, target: '_blank', rel: 'noopener noreferrer' }, icon('external'), `Como escrever uma ${K.label}`));
     return node;
@@ -227,8 +234,8 @@ export async function mount(area, ctx) {
     if (!data.totals.records) return body.replaceChildren(emptyAll());
     const filtered = Boolean(filters.q || filters.status || filters.repo);
     const groups = data.groups.map((g) => group(g, filtered));
-    if (!groups.length) groups.push(empty({ icon: 'search', title: `Nenhuma ${K.label} com esses filtros`, text: 'Troque a busca, o status ou o repositório.' }));
-    body.replaceChildren(...groups, foldersLine());
+    if (!groups.length) groups.push(empty({ icon: 'search', title: `Nenhuma ${inProject() ? K.label.toLowerCase() : K.label} com esses filtros`, text: inProject() ? 'Troque a busca ou o status.' : 'Troque a busca, o status ou o repositório.' }));
+    body.replaceChildren(...groups, ...(inProject() ? [] : [foldersLine()]));
   }
 
   ctx.onChange((changes) => {

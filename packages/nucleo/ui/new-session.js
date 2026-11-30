@@ -12,6 +12,7 @@
 import { el, icon } from './dom.js';
 import { read as defaultRead, write as defaultWrite } from './api.js';
 import { OPEN_IN_KEY, OPEN_TARGETS, destinationLabel, openPopover, popoverContext, popoverFooter, rememberedTarget, segmented } from './popover.js';
+import { inProject, words } from './words.js';
 
 export const NEW_SESSION_ROUTE = '/api/new-session';
 export const FOLDERS_ROUTE = '/api/new-session/folders';
@@ -23,14 +24,14 @@ const COPY_ONLY = 'Aqui só dá para copiar o comando';
 export function stateOfAnswer(answer, failure = null) {
   if (failure) {
     const command = typeof failure.body?.command === 'string' && failure.body.command ? failure.body.command : null;
-    return { kind: 'fail', text: failure.message || 'Não deu para abrir a sessão nova.', command };
+    return { kind: 'fail', text: failure.message || words('Não deu para abrir a sessão nova.'), command };
   }
   return { kind: 'ok', text: OPENED_TEXT[answer?.opened] ?? 'Aberta' };
 }
 
 /** The button and its popover. `read`/`write` swap the transport (tests, the screen's `ctx`). */
 export function newSessionButton({ read = defaultRead, write = defaultWrite } = {}) {
-  const button = el('button', { type: 'button', class: 'btn filled ns-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('plus'), 'Nova sessão');
+  const button = el('button', { type: 'button', class: 'btn filled ns-button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('plus'), words('Nova sessão'));
   const root = el('span', { class: 'ns' }, button);
   let handle = null;
   let busy = false;
@@ -39,7 +40,7 @@ export function newSessionButton({ read = defaultRead, write = defaultWrite } = 
   const closeFooter = () => popoverFooter({ cancel: { label: 'Fechar', onClick: () => handle?.close() } });
 
   async function open() {
-    const mine = openPopover({ trigger: button, host: root, title: 'Nova sessão', content: [note('Lendo as pastas…')], onClose: () => handle === mine && (handle = null) });
+    const mine = openPopover({ trigger: button, host: root, title: words('Nova sessão'), content: [note('Lendo as pastas…')], onClose: () => handle === mine && (handle = null) });
     handle = mine;
     let data;
     try {
@@ -51,7 +52,7 @@ export function newSessionButton({ read = defaultRead, write = defaultWrite } = 
   }
 
   function draw(pop, { folders = [], targets = {} } = {}) {
-    if (!folders.length) return pop.setContent([note('Nenhuma pasta conhecida ainda: abra uma sessão do Claude Code numa pasta e ela aparece aqui.')], closeFooter());
+    if (!folders.length) return pop.setContent([note(words('Nenhuma pasta conhecida ainda: abra uma sessão do Claude Code numa pasta e ela aparece aqui.'))], closeFooter());
     const select = el('select', { class: 'ns-folder', 'aria-label': 'Pasta', 'data-autofocus': '' });
     for (const f of folders) select.append(el('option', { value: f.path, title: f.path }, f.name));
     let chosen = folders[0].path;
@@ -83,7 +84,8 @@ export function newSessionButton({ read = defaultRead, write = defaultWrite } = 
     });
     const context = popoverContext([
       { label: 'Pasta', value: el('span', { class: 'pop-select' }, select, icon('chevron-down')), field: 'folder' },
-      { label: 'Caminho', value: path, mono: true, field: 'path' },
+      // #754: the path is a technical line; Projeto shows the folder by its name only.
+      ...(inProject() ? [] : [{ label: 'Caminho', value: path, mono: true, field: 'path' }]),
     ]);
     pop.setContent([context, where, status], foot);
 

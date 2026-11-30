@@ -14,6 +14,7 @@
 // This module imports the shared pieces from analytics.js, which imports this one on demand.
 
 import { el, icon } from '../dom.js';
+import { inProject } from '../words.js';
 import { loading, error, errorBand, empty } from '../states.js';
 import { githubUrl } from '../repos-format.js';
 import { analyticsHeader, browserTimeZone, card, DELIVERY_ROUTE, download, GROUP_BYS, PERIODS, quantity, REREAD_MS, stat, tabs, usd } from './analytics.js';
@@ -485,7 +486,7 @@ export async function mountDelivery(area, ctx, { rereadMs = REREAD_MS } = {}) {
   let lastShape = null; // the last answer without what changes on every read
   let turn = 0;
   let wait = null;
-  ctx.title?.('Analytics · Entregas');
+  ctx.title?.(inProject() ? 'Custo · Entregas' : 'Analytics · Entregas');
 
   function writeUrl() {
     try {

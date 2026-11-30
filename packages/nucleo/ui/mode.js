@@ -58,7 +58,9 @@ export function createModeButton({ button, root = globalThis.document?.documentE
   function draw() {
     button.setAttribute('aria-label', LABELS[current]);
     button.setAttribute('title', LABELS[current]);
-    button.replaceChildren(icon('briefcase'));
+    // #754: like the theme button, the icon says where the click goes: Dev offers Projeto (briefcase), Projeto offers Dev
+    // (`terminal`, the chevron and the line, which still reads at 17 px where `square-terminal`'s box turns to a blur).
+    button.replaceChildren(icon(current === 'dev' ? 'briefcase' : 'terminal'));
   }
   button.setAttribute('type', 'button');
   setAppMode(readMode(storage), { root, storage, persist: false });

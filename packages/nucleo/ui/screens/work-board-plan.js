@@ -7,6 +7,7 @@ confirmation is open, calls POST /api/work/plan and hands the answer back. The s
 
 import { el, icon } from '../dom.js';
 import { boardTag } from './work-board-tag.js';
+import { inProject, words } from '../words.js';
 import { OPEN_IN_KEY, OPEN_TARGETS, destinationLabel, popoverContext, popoverFooter, popoverShell, segmented } from '../popover.js';
 
 /** The types "Planejar" is offered for: epics, initiatives and plan steps are planned elsewhere or not at all. */
@@ -73,7 +74,7 @@ export function cardPlanParts(card, { onPlan = null, onReplan = null, lead = nul
 export function planConfirm({ repo, number, replan = false, target = 'desktop', account = null, busy = false, trigger = null, onTarget = null, onCancel = null, onConfirm = null }) {
   const verb = replan ? 'Replanejar' : 'Planejar';
   const title = `${verb} a ${ref(number)} com a Athena`;
-  const hint = `${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`;
+  const hint = words(`${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`);
   return popoverShell({
     title,
     kind: replan ? 'replan' : 'plan',
@@ -94,6 +95,8 @@ export function planConfirm({ repo, number, replan = false, target = 'desktop', 
  */
 export function missingFolder({ repo, title = FOLDER_TITLE, message = null, command = null, copy = null, trigger = null, onClose = null }) {
   const text = message ?? `O Console não achou ${repo} em nenhuma pasta deste Mac. Clone e tente de novo; o card fica onde estava.`;
+  // ADR-0028: Projeto names the problem and leaves the shell command out; the person who clones has it from whoever set the machine up.
+  const shown = inProject() ? null : command;
   const write = copy ?? ((value) => navigator.clipboard.writeText(value));
   const onCopy = async (ev) => {
     const button = ev.currentTarget;
@@ -111,10 +114,10 @@ export function missingFolder({ repo, title = FOLDER_TITLE, message = null, comm
     kind: 'folder',
     trigger,
     onDismiss: () => onClose?.(),
-    content: [el('p', { class: 'pop-note' }, text), command ? el('pre', { class: 'pop-code', role: 'note', 'aria-label': 'Comando' }, command) : null].filter(Boolean),
+    content: [el('p', { class: 'pop-note' }, text), shown ? el('pre', { class: 'pop-code', role: 'note', 'aria-label': 'Comando' }, command) : null].filter(Boolean),
     footer: popoverFooter({
       cancel: { label: 'Fechar', action: 'close', onClick: () => onClose?.() },
-      primary: command ? { label: 'Copiar comando', icon: 'copy', action: 'copy', onClick: onCopy } : null,
+      primary: shown ? { label: 'Copiar comando', icon: 'copy', action: 'copy', onClick: onCopy } : null,
     }),
   });
 }

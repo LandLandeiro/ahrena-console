@@ -71,10 +71,13 @@ button { font: inherit; cursor: pointer; }
 .cc-live-dot[data-blink] { animation: cc-blink calc(var(--motion-fast) * 5) var(--ease-out) 1; }
 @keyframes cc-blink { 50% { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .cc-live-dot[data-blink] { animation: none; } }
-.cc-me { position: relative; display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+/* #754, ADR-0028: the name and the three buttons share the first row, the GitHub state takes a second row under the name, so no text is cut by the buttons. */
+.cc-me { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) repeat(3, 28px); align-items: center; column-gap: 8px; row-gap: 2px; padding: 2px 0; }
+.cc-me > .cc-avatar { grid-row: 1 / span 2; grid-column: 1; align-self: start; }
+.cc-me > .cc-ibtn { grid-row: 1; }
 .cc-avatar { width: 32px; height: 32px; flex: none; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--avatar); color: var(--text); display: grid; place-items: center; font-size: 11px; font-weight: var(--weight-semibold); }
-.cc-me-text { min-width: 0; flex: 1; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.25; color: var(--text); }
-.cc-me-text b { font-weight: var(--weight-medium); }
+.cc-me-text { display: contents; font-size: 12.5px; line-height: 1.25; color: var(--text); }
+.cc-me-text b { grid-row: 1; grid-column: 2; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.25; font-weight: var(--weight-medium); }
 .cc-ibtn { width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); display: grid; place-items: center; font-size: 17px; }
 .cc-ibtn:hover, .cc-ibtn[aria-expanded="true"] { background: var(--raised); color: var(--text); }
 .cc-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 5; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 4px; }
@@ -91,9 +94,9 @@ button { font: inherit; cursor: pointer; }
 .cc-ibtn-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--status-waiting-dot); border: 1.5px solid var(--sidebar); }
 .cc-menu-core { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
 /* The GitHub connection (ghFooter, C39 to C42, issue 241): "GitHub · conectar", "esperando", "<login> · conectado". */
-.cc-gh { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11.5px; color: var(--subtle); }
-.cc-gh .cc-gh-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cc-gh-state { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--status-waiting-text); }
+.cc-gh { grid-row: 2; grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-width: 0; font-size: 11.5px; line-height: 1.25; color: var(--subtle); }
+.cc-gh .cc-gh-name { min-width: 0; overflow-wrap: anywhere; }
+.cc-gh-state { display: inline-flex; align-items: center; gap: 4px; color: var(--status-waiting-text); }
 .cc-gh[data-state="on"] .cc-gh-state { color: var(--status-completed-text); font-weight: var(--weight-medium); }
 .cc-gh[data-state="pending"] .cc-gh-state .icon { animation: girar 1s linear infinite; }
 .cc-gh:hover { color: var(--text); }

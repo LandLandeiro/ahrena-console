@@ -21,6 +21,7 @@
 import { coreOutdated, normalizeCore } from './screens/machine-core-format.js';
 import { OWNER_AUTH } from './screens/machine-format.js';
 import { normalizeUpdate, updatingNow } from './screens/machine-update-format.js';
+import { words } from './words.js';
 
 export const SECTIONS = [
   { id: 'main', label: 'Agora' },
@@ -293,6 +294,12 @@ export const SCREENS = [
   },
 ];
 
+/** The title of a screen in the current mode: the window title and the header of the empty state (#754, words.js). */
+export const screenTitle = (screen) => words(screen.title);
+
+/** The sub of a screen in the current mode, or `null`. */
+export const screenSub = (screen) => (screen.sub ? words(screen.sub) : screen.sub);
+
 // ---------- The remote machines in the sidebar (issue 178) ----------
 //
 // The registry is static; the remote machines come from `machines.json`, which only the core reads.
@@ -447,7 +454,7 @@ export const TAB_SETS = [
     label: 'Uso e custo',
     project: { label: 'Custo' },
     tabs: [
-      { label: 'Uso', screens: ['analytics', 'analytics-tab'] },
+      { label: 'Uso', project: { label: 'Custo' }, screens: ['analytics', 'analytics-tab'] },
       { label: 'Orquestração', screens: ['workflows'], mode: 'dev' },
       { label: 'Resumo', screens: ['dashboard'] },
     ],
@@ -457,7 +464,7 @@ export const TAB_SETS = [
     label: 'Quadro do trabalho',
     tabs: [
       { label: 'Quadro', screens: ['work'] },
-      { label: 'Por status do Project', screens: ['project'] },
+      { label: 'Por status do Project', project: { label: 'Status' }, screens: ['project'] },
     ],
   },
   {
