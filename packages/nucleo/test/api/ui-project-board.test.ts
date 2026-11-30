@@ -24,6 +24,7 @@ const run = await import('../../ui/screens/work-board-run.js');
 const { setAppMode } = await import('../../ui/mode.js');
 
 const mode = (value: 'dev' | 'project') => setAppMode(value, { root: new ElementoFalso('html'), storage: { getItem: () => null, setItem: () => {} }, persist: false });
+const boardColumnsText = (n: ElementoFalso) => texto(n);
 const all = (n: ElementoFalso, sel: string) => n.querySelectorAll(sel) as ElementoFalso[];
 
 describe('#754 Quadro in Projeto', () => {
@@ -126,5 +127,27 @@ describe('#754 Quadro in Projeto', () => {
     const text = readAll();
     assert.match(text, /Conversa da Athena abrindo/);
     assert.doesNotMatch(text, /[Ss]essão|[Ss]essões/);
+  });
+
+  test('a payload with the core\'s Dev criteria reads in Projeto words, and the CI chip says the check failed', () => {
+    const dev = {
+      planning: 'Aberta, sem sessão de execução e fora da fila',
+      queued: 'Planejada e posta na fila; espera vaga',
+      running: 'Sessão da Athena trabalhando',
+      review: 'PR aberto esperando o Argos',
+      blocked: 'Precisa de você, 3 rodadas ou CI falhou',
+      done: 'PR mergeado ou issue fechada',
+    } as Record<string, string>;
+    const blockedCard = { key: 'acme/pagamentos#9', number: 9, type: 'story', title: 'x', column: 'blocked', blocked: { reason: 'ci-failed', label: 'CI falhou' } };
+    const columns = Object.keys(dev).map((id) => ({ id, label: id, criterion: dev[id], count: id === 'blocked' ? 1 : 0, cards: id === 'blocked' ? [blockedCard] : [] }));
+    const draw = () => boardColumnsText(parts.boardColumns({ columns, level: 'item', now: Date.now(), queueAvailable: true, doneWindowDays: 14 }));
+    mode('dev');
+    for (const c of Object.values(dev)) assert.ok(draw().includes(c), c);
+    assert.match(draw(), /CI falhou/);
+    mode('project');
+    const text = draw();
+    assert.doesNotMatch(text, /\bPR\b|\bCI\b|[Ss]essão|issue/);
+    assert.match(text, /Conversa da Athena trabalhando/);
+    assert.match(text, /A verificação automática falhou/);
   });
 });
