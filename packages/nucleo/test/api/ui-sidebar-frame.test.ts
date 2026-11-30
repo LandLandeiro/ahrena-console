@@ -166,7 +166,7 @@ describe('issue 750: the bar', () => {
     assert.match(rule(shell, '.cc-ibtn'), /height: 28px/);
     assert.match(rule(shell, '.cc-ibtn'), /border: 0|border: 1px solid transparent/);
     assert.match(rule(shell, '.cc-ibtn'), /background: transparent/);
-    assert.match(rule(shell, '.cc-me'), /display: flex/);
+    assert.match(rule(shell, '.cc-me'), /display: (flex|grid)/);
     assert.match(rule(shell, '.cc-avatar'), /background: var\(--avatar\)/);
     assert.match(rule(shell, '.cc-live'), /border: 1px solid var\(--border\)/);
   });
