@@ -35,7 +35,8 @@ const STATES = Object.freeze({
   plan: state('needs', ['Plano para aprovar']),
   decision: state('needs', ['Decisão pedida']),
   error: state('error', ['Com erro'], ['Parou com erro']),
-  turn_ended: state('paused', ['Sua vez'], ['Esperando sua resposta']),
+  // #754: "Sua vez" is blocked since #761 (a row of "Precisam de você"), so its kind is the one of the blocked reasons.
+  turn_ended: state('needs', ['Sua vez'], ['Esperando sua resposta']),
   interrupted: state('paused', ['Interrompida']),
   first_prompt: state('paused', ['No prompt']),
   active: state('working', ['Trabalhando', 'Trabalhando']),
