@@ -73,7 +73,7 @@ export function cardPlanParts(card, { onPlan = null, onReplan = null, lead = nul
 export function planConfirm({ repo, number, replan = false, target = 'desktop', account = null, busy = false, trigger = null, onTarget = null, onCancel = null, onConfirm = null }) {
   const verb = replan ? 'Replanejar' : 'Planejar';
   const title = `${verb} a ${ref(number)} com a Athena`;
-  const hint = `${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`;
+  const hint = words(`${replan ? 'O plano atual vai para a sessão, que o substitui. ' : ''}O card fica em Planejamento com “planejando…” até o plano sair. Não conta no limite de execuções.`);
   return popoverShell({
     title,
     kind: replan ? 'replan' : 'plan',

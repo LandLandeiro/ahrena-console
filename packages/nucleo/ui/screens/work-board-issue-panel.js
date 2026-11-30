@@ -23,6 +23,7 @@ export function section(name, label, heading, ...body) {
   return el('section', { class: 'wb-panel-sec', 'data-section': name, 'aria-label': label }, heading, ...body);
 }
 
+import { words } from '../words.js';
 export const heading = (text, right = null) => el('div', { class: 'wb-panel-sec-head' }, el('h3', { class: 'wb-panel-sec-title' }, text), right);
 
 /** The body is the issue's Markdown source shown as text: paragraphs and fenced blocks, never HTML. (issue 508). */
@@ -55,7 +56,7 @@ export function bodyBlocks(body) {
 function planSection(issue) {
   const steps = issue.plan?.steps ?? [];
   const right = el('span', { class: 'wb-panel-sec-note' }, icon('list-checks'), 'sub-issues Plan');
-  if (!steps.length) return section('plan', 'Plano', heading('Plano', right), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, NO_PLAN)));
+  if (!steps.length) return section('plan', 'Plano', heading('Plano', right), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, words(NO_PLAN))));
   const closed = steps.every((s) => s.state === 'CLOSED');
   const list = el(
     'ol',
@@ -75,7 +76,7 @@ function planSection(issue) {
 
 function prSection(issue) {
   const pr = issue.pullRequest;
-  if (!pr) return section('pr', 'PR', heading('PR'), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, `Nenhum PR ainda. Aparece aqui quando a sessão abrir o PR que fecha a ${ref(issue.number)}.`)));
+  if (!pr) return section('pr', 'PR', heading('PR'), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, words(`Nenhum PR ainda. Aparece aqui quando a sessão abrir o PR que fecha a ${ref(issue.number)}.`))));
   const state = pr.state === 'MERGED' ? pill('completed', 'mergeado') : pr.state === 'CLOSED' ? pill('idle', 'fechado') : pr.isDraft ? pill('idle', 'rascunho') : null;
   const ci = pr.ci && CI[pr.ci] ? pill(CI[pr.ci][1], CI[pr.ci][0], ' wb-ci wb-gh') : null;
   const review = pr.review && REVIEW[pr.review] ? pill(REVIEW[pr.review][1], REVIEW[pr.review][0], ' wb-review wb-gh') : null;

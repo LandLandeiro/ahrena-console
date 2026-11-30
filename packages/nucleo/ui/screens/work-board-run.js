@@ -50,7 +50,7 @@ export function cardRunParts(card, { onRun = null, onReplan = null, onPlan = nul
     return { badge, note: null, actions: null };
   }
   if (state === 'live' || state === 'planningLive') {
-    const open = el('button', { type: 'button', class: 'btn outline sm wb-plan-act', 'data-action': 'open-session', 'aria-label': `Abrir a sessão da ${number}`, onClick: (ev) => onOpenSession?.(card, ev.currentTarget) }, icon('external'), 'Abrir sessão');
+    const open = el('button', { type: 'button', class: 'btn outline sm wb-plan-act', 'data-action': 'open-session', 'aria-label': words(`Abrir a sessão da ${number}`), onClick: (ev) => onOpenSession?.(card, ev.currentTarget) }, icon('external'), words('Abrir sessão'));
     const badge = state === 'planningLive' ? cardPlanParts(card).badge : null;
     return { badge, note: null, actions: el('div', { class: 'wb-plan-acts' }, open, openStatus?.(card, open) ?? null) };
   }
@@ -58,7 +58,7 @@ export function cardRunParts(card, { onRun = null, onReplan = null, onPlan = nul
   if (state === 'queued') {
     const run = el('button', { type: 'button', class: 'btn outline sm wb-plan-act', 'data-action': 'run', 'aria-label': words(`Executar o plano da ${number}`), onClick: (ev) => onRun?.(card, ev.currentTarget) }, icon('play'), words('Executar plano'));
     // issue 532: a run that failed on this card shows the core's reason as the red note (465-2, legend 11; 477-1).
-    const failed = card.runFailure ? el('div', { class: 'wb-plan-note', role: 'alert' }, icon('alert'), el('span', {}, card.runFailure.reason || RUN_FAILED_FALLBACK)) : null;
+    const failed = card.runFailure ? el('div', { class: 'wb-plan-note', role: 'alert' }, icon('alert'), el('span', {}, words(card.runFailure.reason || RUN_FAILED_FALLBACK))) : null;
     return { badge: null, note: failed, actions: el('div', { class: 'wb-plan-acts' }, run) };
   }
   const lead =
@@ -108,7 +108,7 @@ export function runConfirm({ repo, number, folder = null, target = 'desktop', pr
  */
 export function runNotice({ number, opened = 'desktop', onOpen = null, onClose = null, openStatus = null }) {
   const where = WHERE[opened] ?? WHERE.desktop;
-  const text = opened === 'focused' ? `${WHERE.focused} para a ${ref(number)}` : `Sessão da Athena ${where} para a ${ref(number)}`;
+  const text = words(opened === 'focused' ? `${WHERE.focused} para a ${ref(number)}` : `Sessão da Athena ${where} para a ${ref(number)}`);
   const open = onOpen ? el('button', { type: 'button', class: 'wb-plan-link', 'data-action': 'open', onClick: () => onOpen() }, 'Abrir') : null;
   return el(
     'div',

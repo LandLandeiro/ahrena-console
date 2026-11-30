@@ -302,11 +302,12 @@ export function workBoardHeader({ project = null, organizations = null, githubDo
 }
 
 /** The level switch above the filters and the path on the right (issue 466). */
-export function levelSwitch({ levels = Object.keys(LEVEL_LABELS).filter((l) => !(l === 'plan' && inProject())), level = 'item', path = [], disabled = false, onLevelChange = null, onPathSelect = null } = {}) {
+export function levelSwitch({ levels = Object.keys(LEVEL_LABELS), level = 'item', path = [], disabled = false, onLevelChange = null, onPathSelect = null } = {}) {
   const group = el(
     'div',
     { class: 'wb-levels', role: 'group', 'aria-label': 'Nível' },
-    ...levels.map((l) =>
+    // ADR-0028: Projeto has no "Plano de execução" level, whatever the read offers.
+    ...levels.filter((l) => !(l === 'plan' && inProject())).map((l) =>
       el('button', { type: 'button', class: 'wb-level', 'data-level': l, 'aria-pressed': String(l === level), disabled, onClick: () => l !== level && onLevelChange?.(l) }, LEVEL_LABELS[l] ?? l),
     ),
   );
