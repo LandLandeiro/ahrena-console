@@ -7,8 +7,8 @@ import { instalarDomFalso } from './fake-dom.ts';
 
 instalarDomFalso();
 // @ts-expect-error: browser module, plain JavaScript
-const { agentColorOf, agentMonogram } = await import('../../ui/agent-monogram.js');
-const css = readFileSync(`${UI_FOLDER}agent-monogram.css`, 'utf8');
+const { agentColorOf, agentMonogram } = await import('../../ui/agent-icon.js');
+const css = readFileSync(`${UI_FOLDER}agent-icon.css`, 'utf8');
 
 describe('#751: agentMonogram', () => {
   test('the four named agents have their colour; any other name is neutral', () => {

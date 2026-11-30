@@ -1875,9 +1875,11 @@ describe('Wall: the agent monogram only where it tells agents apart (#751)', () 
     const { area, sair } = await montarTela(async () => ({ ...MURAL, cards }));
     try {
       await ate(() => sessionsOf(area).length === 4);
-      for (const box of sessionsOf(area)) assert.equal(comClasse(box, 'agent-monogram').length, 1, box.getAttribute('data-session')!);
+      // #754: Claude draws its logo, any other agent the neutral monogram: one avatar on every card and row either way.
+      for (const box of sessionsOf(area)) assert.equal(comClasse(box, 'agent-monogram').length + comClasse(box, 'cc-agent').length, 1, box.getAttribute('data-session')!);
       assert.deepEqual(comClasse(cardsOf(area)[1]!, 'wall-name').map((n) => n.textContent), ['Codex']);
-      assert.deepEqual(comClasse(area, 'agent-monogram').map((m) => m.textContent), ['C', 'C', 'C', 'C']);
+      assert.deepEqual(comClasse(area, 'agent-monogram').map((m) => m.textContent), ['C', 'C'], 'the two Codex sessions');
+      assert.equal(comClasse(area, 'cc-agent-claude').length, 2, 'the two Claude sessions draw the logo');
       assert.equal(comClasse(area, 'wall-main-solo').length, 0);
     } finally {
       await sair();
@@ -1889,9 +1891,9 @@ describe('Wall: the agent monogram only where it tells agents apart (#751)', () 
     const { area, sair } = await montarTela(async () => ({ ...MURAL, cards }));
     try {
       await ate(() => sessionsOf(area).length === 2);
-      assert.equal(comClasse(area, 'agent-monogram').length, 2);
+      assert.equal(comClasse(area, 'agent-monogram').length + comClasse(area, 'cc-agent').length, 2);
       area.todos((e) => e.getAttribute('data-filter') === 'blocked')[0]!.click();
-      assert.equal(comClasse(area, 'agent-monogram').length, 0, 'only the Claude card is drawn');
+      assert.equal(comClasse(area, 'agent-monogram').length + comClasse(area, 'cc-agent').length, 0, 'only the Claude card is drawn');
     } finally {
       await sair();
     }

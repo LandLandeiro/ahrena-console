@@ -6,6 +6,7 @@
 // `textContent` (`el()`), nunca como HTML.
 
 import { el, icon } from '../dom.js';
+import { agentAvatar, personAvatar } from '../agent-icon.js';
 import { loading, error, errorBand, empty } from '../states.js';
 import { subagentNodeName } from './workflow-format.js';
 import { agentDepths, agentRouteId, agentViewHref } from './agent-view-format.js';
@@ -1036,7 +1037,8 @@ function conversationTab(ctx, base, { head, plan = () => null, remote = null } =
     return el(
       'article',
       { class: `sd-msg ${you ? 'sd-you' : 'sd-assistant'}` },
-      el('span', { class: 'sd-avatar' }, icon(you ? 'person' : 'robot')),
+      // #754: "Você" is written in the header, so the person icon is decoration; the assistant is Claude, whose name is not beside the logo.
+      el('span', { class: `sd-avatar${you ? '' : ' sd-avatar-agent'}` }, you ? personAvatar({ named: true }) : agentAvatar('Claude')),
       el(
         'div',
         { class: 'sd-content' },

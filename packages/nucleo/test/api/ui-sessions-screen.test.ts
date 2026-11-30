@@ -171,8 +171,10 @@ describe('Sessões: the table in the new language (issue 759)', () => {
     try {
       const first = all(area, 'tr.session-row')[0]!;
       const cell = one(first, 'td.nm')!;
-      assert.ok(one(cell, '.agent-monogram'), 'the monogram');
-      assert.equal(texto(one(cell, '.agent-monogram')), 'C');
+      // #754: a Claude session draws the Claude logo (no agent name beside it, so the alt carries it); the monogram stays for any other provider.
+      assert.ok(one(cell, '.cc-agent-claude'), 'the Claude logo');
+      assert.equal(one(cell, '.cc-agent-claude')!.getAttribute('alt'), 'Claude');
+      assert.equal(one(cell, '.agent-monogram'), null);
       assert.equal(texto(one(cell, 'a')), 'Migrar a fila de cobranças');
       assert.equal(one(cell, 'a')!.getAttribute('href'), `/ui/sessions/${ID}?machine=ws`);
       const meta = texto(one(cell, '.sessions-meta'));

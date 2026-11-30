@@ -185,6 +185,9 @@ function animationNames(item: string): string[] {
 }
 
 const INFINITE = /(^|\s)infinite(\s|$)/i;
+/** #754: the avatar's icons loop while their session works or on hover (ui-agent-icon.test.ts holds the selectors to that): the keyframes of `cc-agent-*` may run forever when they move only transform, opacity or stroke-dashoffset. */
+const AGENT_ICON_PROPERTIES = new Set(['transform', 'opacity', 'stroke-dashoffset']);
+const isAgentIconFrame = (name: string, frame: Declaration) => name.startsWith('cc-agent-') && AGENT_ICON_PROPERTIES.has(frame.property);
 const isRotateOnly = (frame: Declaration) => frame.property === 'transform' && /^rotate[xyz3d]*\([^)]*\)$/i.test(frame.value.trim());
 
 const where = (d: Declaration) => `${d.file}:${d.line}: \`${d.property}: ${d.value}\``;
@@ -198,8 +201,9 @@ function keyframeProblems(k: Keyframes): string[] {
 function targetProblems(name: string, targets: Keyframes[], d: Declaration): string[] {
   const problems: string[] = [];
   for (const target of targets) {
-    if (target.declarations.length > 0 && target.declarations.every(isRotateOnly)) continue;
-    const offender = target.declarations.find((f) => !isRotateOnly(f));
+    const allowed = (f: Declaration) => isRotateOnly(f) || isAgentIconFrame(name, f);
+    if (target.declarations.length > 0 && target.declarations.every(allowed)) continue;
+    const offender = target.declarations.find((f) => !allowed(f));
     problems.push(`${where(d)}: \`${name}\` runs forever but is not only \`transform: rotate(...)\`${offender ? ` (${where(offender)})` : ''}`);
   }
   return problems;
@@ -277,6 +281,13 @@ describe('issue 750: the rule that refuses restless motion', () => {
       ]),
       [],
     );
+  });
+
+  test('#754: the avatar icons of cc-agent-* may loop on transform, opacity or stroke-dashoffset, and on nothing else', () => {
+    assert.deepEqual(sheet('.a { animation: cc-agent-blink 3s infinite; }\n@keyframes cc-agent-blink { 48% { transform: scaleY(.1); } }'), []);
+    assert.deepEqual(sheet('.a { animation: cc-agent-draw 3s infinite; }\n@keyframes cc-agent-draw { 0% { stroke-dashoffset: 31; } }'), []);
+    assert.equal(sheet('.a { animation: cc-agent-x 3s infinite; }\n@keyframes cc-agent-x { 50% { color: red; } }').length, 1);
+    assert.equal(sheet('.a { animation: other-blink 3s infinite; }\n@keyframes other-blink { 48% { transform: scaleY(.1); } }').length, 1, 'the prefix is the allowance');
   });
 
   test('infinite on anything but a rotation is refused, with file, line and declaration', () => {

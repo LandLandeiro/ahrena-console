@@ -10,7 +10,7 @@ import { header, el, icon } from '../dom.js';
 import { loading, error, errorBand, empty } from '../states.js';
 import { attentionOf, reasonLabel } from '../attention.js';
 import { stateOfSession, stateTag } from '../state-icon.js';
-import { agentMonogram } from '../agent-monogram.js';
+import { agentAvatar } from '../agent-icon.js';
 import { lastAvailability, loadAvailability, messageAction, useMessageStyle } from './session-message.js';
 import { openAction } from '../open-action.js';
 import { inProject, stateLabel } from '../state-labels.js';
@@ -407,7 +407,7 @@ export async function mount(area, ctx) {
     const project = inProject();
     const cells = {
       /* #759: the title is the session's name; the folder and the id are the secondary line. */
-      'c-session': el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentMonogram(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), project ? null : metaOf(s)))),
+      'c-session': el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentAvatar(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), project ? null : metaOf(s)))),
       'c-status': el('td', { class: 'st' }, stateCell(s.status, s.attention)),
       'c-repo': el('td', { class: 'repo', title: s.cwd ?? '' }, s.cwd ? lastPart(s.cwd) : ''),
       'c-activity': el('td', { class: 'when', title: new Date(s.lastActivity).toLocaleString('pt-BR') }, age(s.lastActivity)),
@@ -422,7 +422,7 @@ export async function mount(area, ctx) {
         'c-open': el('td', { class: 'sessions-open' }, openAction({ id: s.id, open: s.open, machine: s.machine }, { size: 'icon', write: ctx.write, machine: s.machine?.label ?? null })),
       });
     }
-    const tr = el('tr', { class: 'session-row', 'data-key': itemKey(s) }, ...columnsNow().map(([className]) => cells[className]));
+    const tr = el('tr', { class: `session-row${stateOfSession({ attention: s.attention, status: s.status }).kind === 'working' ? ' is-working' : ''}`, 'data-key': itemKey(s) }, ...columnsNow().map(([className]) => cells[className]));
     tr.addEventListener('click', (ev) => {
       if (ev.target instanceof Element && ev.target.closest('a')) return;
       ctx.navigate(target);
