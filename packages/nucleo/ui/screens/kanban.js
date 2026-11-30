@@ -176,7 +176,7 @@ function agentCard(a) {
     'a',
     // C46: no tag on an agent card (the tag is the session's), but it opens the right machine's Detail.
     { class: `card kb-kc kb-agent kb-st-${cardTone(a)}${a.running ? ' is-working' : ''}`, href: itemHref(a, a.sessionId), 'data-key': itemKey(a), title: a.description || a.name || null },
-    el('div', { class: 'kb-l1' }, // Issue 754: an agent of the agency draws its icon (its name is the title beside it); any other keeps the generic robot.
+    el('div', { class: 'kb-l1' }, // ADR-0028: an agent of the agency draws its icon (its name is the title beside it); any other keeps the generic robot.
     agentIconOf(a.name) ? agentAvatar(a.name, { named: true }) : avatar(a.main ? 'bot' : 'subagent'), el('div', { class: 'kb-name' }, el('div', { class: 'kb-tt' }, a.name || '(sem nome)'), a.description ? el('small', {}, a.description) : null)),
     badges(a),
     el('div', { class: 'kb-foot' }, a.model ? info('model', a.model) : null, info('duration', formatDuration(a.durationMs), a.running ? 'kb-dur kb-running' : 'kb-dur')),

@@ -24,6 +24,8 @@ const MOVING: Record<string, string> = {
   Erodos: 'cc-agent-pulse',
 };
 const svgOf = (avatar: any) => avatar.childNodes[0];
+const hasClass = (svg: any, cls: string) => svg.querySelector(`.${cls}`) !== null;
+const attributesOf = (node: any): string[] => [...node.atributos.values(), ...node.children.flatMap(attributesOf)];
 
 describe('#754: agentAvatar', () => {
   test('each named agent draws an svg with its moving part, in the 28px circle', () => {
@@ -33,9 +35,9 @@ describe('#754: agentAvatar', () => {
       const svg = svgOf(a);
       assert.equal(svg.tagName.toLowerCase(), 'svg', name);
       assert.equal(svg.getAttribute('viewBox'), '0 0 32 32', name);
-      assert.ok(svg.innerHTMLFalso.includes(moving), `${name}: ${moving}`);
-      assert.ok(svg.innerHTMLFalso.includes('cc-agent-tri'), `${name}: the pink triangle`);
-      assert.doesNotMatch(svg.innerHTMLFalso, /#[0-9a-f]{3,8}\b/i, `${name}: no hand-written colour`);
+      assert.ok(hasClass(svg, moving), `${name}: ${moving}`);
+      assert.ok(hasClass(svg, 'cc-agent-tri'), `${name}: the pink triangle`);
+      assert.doesNotMatch(attributesOf(svg).join(' '), /#[0-9a-f]{3,8}\b/i, `${name}: no hand-written colour`);
     }
   });
 
@@ -46,8 +48,8 @@ describe('#754: agentAvatar', () => {
     assert.equal(agentIconOf('hephaestus'), 'hefesto');
     assert.equal(agentIconOf('Revisor'), null);
     assert.equal(agentIconOf(undefined), null);
-    assert.ok(svgOf(agentAvatar('apollo')).innerHTMLFalso.includes('cc-agent-rays'));
-    assert.ok(svgOf(agentAvatar('Hephaestus')).innerHTMLFalso.includes('cc-agent-ham'));
+    assert.ok(hasClass(svgOf(agentAvatar('apollo')), 'cc-agent-rays'));
+    assert.ok(hasClass(svgOf(agentAvatar('Hephaestus')), 'cc-agent-ham'));
   });
 
   test('Claude, with no role, draws the logo at 18px in its own colour', () => {
@@ -68,7 +70,7 @@ describe('#754: agentAvatar', () => {
     const svg = p.tagName.toLowerCase() === 'svg' ? p : svgOf(p);
     assert.equal(svg.tagName.toLowerCase(), 'svg');
     assert.match(svg.getAttribute('class'), /cc-agent-person/);
-    assert.ok(svg.innerHTMLFalso.includes('<circle'));
+    assert.ok(svg.querySelector('circle'));
     assert.match(css, /\.cc-agent-person \{[^}]*color:\s*var\(--muted\)/);
     assert.doesNotMatch(css, /cc-agent-person[^{]*\{[^}]*animation/);
     assert.ok(agentAvatar('Você').childNodes[0].getAttribute('class').includes('cc-agent-person'));
