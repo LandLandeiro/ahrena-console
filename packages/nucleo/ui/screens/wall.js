@@ -14,6 +14,7 @@ import { newSessionButton } from '../new-session.js';
 import { displayButton } from '../display-panel.js';
 import { displayMode, getDisplay, onDisplayChange } from '../display.js';
 import { machineShown, techLine } from '../wall-display.js';
+import { words } from '../words.js';
 import { clockOf, countsOf, duoCells, sectionOf, sectionsOf, summaryOf, summaryText } from '../wall-sections.js';
 import { createMachineFilter, isRemote, itemHref, itemKey, machineMark, sinceText, whereText } from '../machine-filter.js';
 
@@ -223,7 +224,7 @@ function card(c, write, nest, known, mono, view) {
   const link = el('a', { class: 'wall-tt wall-link', href: v.href, title: v.title, 'data-session': v.id, 'data-key': v.key }, v.title);
   const action = openAction({ id: v.id, open: v.open, machine: v.machine }, { size: 'small', write, machine: v.machine?.label ?? null, primary: true, label: v.actionLabel, reveal: true, className: opened ? 'open-beside' : null });
   // ADR-0028, issue 751: a card that cannot open still goes somewhere: "Ver sessão" is a link to the Detail, drawn as the primary button.
-  const see = action ? null : el('a', { class: 'btn primary md wall-see', href: v.href, 'data-see': v.key }, SEE_SESSION);
+  const see = action ? null : el('a', { class: 'btn primary md wall-see', href: v.href, 'data-see': v.key }, words(SEE_SESSION));
   spotsOf(nest, v.key, link, action, see);
   const node = el(
     'div',
@@ -577,7 +578,7 @@ export async function mount(area, ctx) {
       ? el('div', { class: 'wall-body' }, ...sections)
       : machines.chosenDown()
         ? null
-        : empty({ icon: 'wall', title: f.vazio, text: filter === 'all' ? `Abra uma sessão do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'any' }) : 'nesta máquina'} e ela aparece aqui.` : 'Troque o filtro para ver as outras.' });
+        : empty({ icon: 'wall', title: words(f.vazio), text: filter === 'all' ? words(`Abra uma sessão do Claude Code ${machines.hasRemotes() ? whereText(machines.choice, machines.machines(), { form: 'any' }) : 'nesta máquina'} e ela aparece aqui.`) : 'Troque o filtro para ver as outras.' });
     // The band is part of "Todas": the other filters are about the cards.
     const parked = filter === 'all' ? parkedBand(wall.parked, parkedOpen, { toggle: () => ((parkedOpen = !parkedOpen), draw()), more: () => ((moreFrom = new Set(spots.filter((x) => x.kind === 'parked').map((x) => x.id))), (parkedLimit = PARKED_MAX), read()), spot: nest.spot }) : null;
     return [head, segs, ...machines.parts(), band, body, parked].filter(Boolean);

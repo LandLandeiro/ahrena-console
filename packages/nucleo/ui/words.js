@@ -12,6 +12,10 @@ export const PROJECT_PHRASES = Object.freeze({
   'Abrir no Claude Desktop': 'Abrir no Claude',
   'Ir para o terminal': 'Abrir no Claude',
   'Remote Control ligado': 'Acesso remoto ligado',
+  'Aberta no Claude Desktop': 'Aberta no Claude',
+  'Aberta no terminal': 'Aberta no Claude',
+  Analytics: 'Custo',
+  'Por status do Project': 'Status',
   'CI falhou': 'A verificação automática falhou',
   'PR aberto': 'Em revisão',
   'PR mergeado': 'Aceito',
@@ -30,6 +34,11 @@ export const PROJECT_PHRASES = Object.freeze({
 });
 
 // "Sessão" and "Sessões" are feminine, like "Conversa" and "Conversas": the article and the adjective need no change.
+// The tooltips that name a technical thing; they are kept apart from the table so its voice rules (short, no dash) hold for the labels.
+const PROJECT_TITLES = Object.freeze({
+  'Abre o terminal padrão e roda claude --resume na pasta da sessão': 'Abre a conversa no terminal padrão',
+});
+
 const SESSION = /(?<!\p{L})([Ss])ess(ão|ões)(?!\p{L})/gu;
 const WHERE_RUNS = /^Roda em (.+)$/u;
 
@@ -40,6 +49,7 @@ export const inProject = () => stateLabelMode() === 'project';
 export function words(text) {
   if (typeof text !== 'string' || !inProject()) return text;
   if (Object.hasOwn(PROJECT_PHRASES, text)) return PROJECT_PHRASES[text];
+  if (Object.hasOwn(PROJECT_TITLES, text)) return PROJECT_TITLES[text];
   const where = WHERE_RUNS.exec(text);
   if (where) return `No computador ${where[1]}`;
   return text.replace(SESSION, (_, first, ending) => `${first === 'S' ? 'C' : 'c'}onversa${ending === 'ões' ? 's' : ''}`);

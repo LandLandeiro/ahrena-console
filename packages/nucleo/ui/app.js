@@ -5,7 +5,7 @@ import { write, read } from './api.js';
 import { startLive } from './live.js';
 import { header } from './dom.js';
 import { error, empty } from './states.js';
-import { findScreen, litItem, tabsFor } from './screens.js';
+import { findScreen, litItem, screenSub, screenTitle, tabsFor } from './screens.js';
 import { createNav } from './nav.js';
 import { afterWrite, createCounts } from './counts.js';
 import { internalRoute } from './internal-link.js';
@@ -213,10 +213,10 @@ async function showScreen() {
   highlight(litItem(screen, params));
   openScreenId = screen.id;
   screenTabs.draw(tabsFor(screen.id, appMode()));
-  document.title = `Ahrena Console · ${screen.title}`;
+  document.title = `Ahrena Console · ${screenTitle(screen)}`;
   if (!screen.file) {
     area.replaceChildren(
-      header({ icon: screen.icon, title: screen.title, sub: screen.sub ?? params.id ?? null }),
+      header({ icon: screen.icon, title: screenTitle(screen), sub: screenSub(screen) ?? params.id ?? null }),
       empty({ title: 'Esta tela ainda não existe', text: 'Ela chega na próxima versão do console.' }),
     );
     drawLive();

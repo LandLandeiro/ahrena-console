@@ -20,6 +20,7 @@
 
 import { el, icon } from './dom.js';
 import { appMode } from './mode.js';
+import { words } from './words.js';
 
 export const ALL = 'all';
 export const LOCAL = 'local';
@@ -182,11 +183,11 @@ const two = (n) => String(n).padStart(2, '0');
  * Without a last read, just "sem conexão".
  */
 export function downText(machine, now = Date.now()) {
-  if (machine.held === 'stopped') return { title: `${machine.label} parada por você.`, text: 'As sessões de lá voltam quando você subir a conexão.' };
-  if (machine.held === 'updating') return { title: `${machine.label} atualizando.`, text: 'As sessões de lá podem sair da lista até ela terminar.' };
+  if (machine.held === 'stopped') return { title: `${machine.label} parada por você.`, text: words('As sessões de lá voltam quando você subir a conexão.') };
+  if (machine.held === 'updating') return { title: `${machine.label} atualizando.`, text: words('As sessões de lá podem sair da lista até ela terminar.') };
   const at = machine.lastReadAt ? new Date(machine.lastReadAt) : null;
   const since = at && !Number.isNaN(at.getTime()) ? ` desde ${two(at.getHours())}:${two(at.getMinutes())} (${sinceText(machine.lastReadAt, now)})` : '';
-  return { title: `${machine.label} sem conexão${since}.`, text: 'As sessões de lá voltam quando ela responder.' };
+  return { title: `${machine.label} sem conexão${since}.`, text: words('As sessões de lá voltam quando ela responder.') };
 }
 
 /** The "3 na Workstation" pieces: how many of `count(entry)` each remote of `byMachine` has (zeros left out). */
