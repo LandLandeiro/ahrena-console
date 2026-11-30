@@ -13,6 +13,7 @@ import { createGithubFooter, connectionChanged } from './github-connect.js';
 import { createAppUpdate, appUpdateChanged, hasUpdate } from './app-update.js';
 import { createTheme } from './theme.js';
 import { createModeButton, onModeChange, appMode } from './mode.js';
+import { captureView, restoreView } from './view-keep.js';
 import { createScreenTabs } from './screen-tabs.js';
 import { createLiveBlock, LIVE_LABELS } from './live-block.js';
 import { createAccountMenu } from './account-menu.js';
@@ -269,7 +270,12 @@ addEventListener('popstate', open);
 onModeChange(() => {
   // The Dev-only tabs (Eventos, Orquestração) follow the mode; the open screen keeps its own tab (#754).
   if (openScreenId) screenTabs.draw(tabsFor(openScreenId, appMode()));
-  if (listeners.mode.size === 0) return ((keepDrawer = true), open());
+  // #754: opening again redraws the screen with the new words; the scroll and the focused control of the old draw come back (ADR-0028).
+  if (listeners.mode.size === 0) {
+    const kept = captureView(area);
+    keepDrawer = true;
+    return open().then(() => restoreView(kept, area));
+  }
   for (const f of [...listeners.mode]) f();
 });
 
