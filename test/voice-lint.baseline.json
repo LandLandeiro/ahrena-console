@@ -32,12 +32,6 @@
   {
     "file": "packages/nucleo/ui/open-action.js",
     "rule": "limit-title-words",
-    "text": "Abre o terminal padrão e roda claude --resume na pasta da sessão",
-    "count": 1
-  },
-  {
-    "file": "packages/nucleo/ui/open-action.js",
-    "rule": "limit-title-words",
     "text": "Já roda num terminal; traz a janela à frente",
     "count": 1
   },

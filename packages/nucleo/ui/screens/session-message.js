@@ -19,6 +19,7 @@
 // the cursor, never sent by itself. `GET /api/transcription` says whether the core can transcribe.
 
 import { el, icon } from '../dom.js';
+import { inProject, words } from '../words.js';
 import { MAX_SECONDS, BARS, clock, createRecordingBar, dictationSupported, microphoneError, secondsText, startRecording } from './session-voice.js';
 
 const TRANSCRIPTION_TIMEOUT_MS = 330_000;
@@ -96,6 +97,8 @@ export function entrypointLabel(entrypoint) {
 
 /** "no Claude Desktop", "no terminal": where a permission is answered. */
 function whereToAnswer(entrypoint) {
+  // #754: in Projeto the place is just "no Claude", whichever the process runs in.
+  if (inProject()) return 'no Claude';
   return entrypoint === 'claude-desktop' ? 'no Claude Desktop' : entrypoint === 'cli' ? 'no terminal' : 'na sessão';
 }
 
@@ -276,8 +279,8 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
   useMessageStyle();
   const kbd = isMac() ? '⌘↵' : 'Ctrl↵';
   const { start: startMic = startRecording, supported = dictationSupported } = voice;
-  const typePlaceholder = `Escreva para a sessão… (${kbd} envia)`;
-  const dictatePlaceholder = `Escreva ou dite para a sessão… (${kbd} envia · Ctrl+Espaço dita)`;
+  const typePlaceholder = `${words('Escreva para a sessão…')} (${kbd} envia)`;
+  const dictatePlaceholder = `${words('Escreva ou dite para a sessão…')} (${kbd} envia · Ctrl+Espaço dita)`;
   let placeholder = typePlaceholder;
 
   let availability = null;
@@ -312,7 +315,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
   /** The line the last dictation left: `{ kind, icon, title, text }`. */
   let dictation = null;
 
-  const textarea = el('textarea', { class: 'sm-input', rows: '3', 'aria-label': 'Mensagem para a sessão', placeholder, spellcheck: 'true' });
+  const textarea = el('textarea', { class: 'sm-input', rows: '3', 'aria-label': words('Mensagem para a sessão'), placeholder, spellcheck: 'true' });
   const counter = el('span', { class: 'sm-count mono' });
   const field = el('div', { class: 'sm-field' }, textarea, counter);
   const dest = el('div', { class: 'sm-dest' });
@@ -322,11 +325,11 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
     'p',
     { class: 'sm-note' },
     icon('info'),
-    el('span', {}, 'Chega à sessão como mensagem ', el('b', {}, 'de outra sessão'), ': não aprova permissão, não roda comando e não muda configuração.'),
+    el('span', {}, `${words('Chega à sessão como mensagem')} `, el('b', {}, words('de outra sessão')), ': não aprova permissão, não roda comando e não muda configuração.'),
   );
   const foot = el('div', { class: 'sm-foot' }, note, actions);
   const recbar = createRecordingBar();
-  const node = el('section', { class: 'card sm-compose', 'aria-label': 'Mandar mensagem à sessão' }, dest, field, recbar.node, status, foot);
+  const node = el('section', { class: 'card sm-compose', 'aria-label': words('Mandar mensagem à sessão') }, dest, field, recbar.node, status, foot);
 
   const text = () => textarea.value ?? '';
   const bytes = () => byteLength(text());
@@ -531,7 +534,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
 
   function statusLine(s, action = null) {
     if (!s) return null;
-    return el('div', { class: `sm-status sm-${s.kind}`, role: s.kind === 'fail' ? 'alert' : 'status' }, icon(s.icon), el('p', {}, el('b', {}, s.title), ' ', ...withCode(s.text)), action);
+    return el('div', { class: `sm-status sm-${s.kind}`, role: s.kind === 'fail' ? 'alert' : 'status' }, icon(s.icon), el('p', {}, el('b', {}, words(s.title)), ' ', ...withCode(words(s.text))), action);
   }
 
   function destination(a) {
@@ -541,6 +544,8 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
       : a.configDir
         ? el('span', { class: 'sm-account mono', title: 'Pasta de configuração do processo vivo' }, a.configDir)
         : null;
+    // #754: Projeto names only who it writes to; the place, the account and the process are the machinery.
+    if (inProject()) return [el('span', { class: 'sm-to' }, 'Para '), el('b', { class: 'sm-title' }, s?.title ?? sessionId)];
     return [
       el('span', { class: 'sm-to' }, 'Para'),
       el('b', { class: 'sm-title' }, s?.title ?? sessionId),
@@ -589,7 +594,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
       node.setAttribute('class', 'card sm-compose sm-off');
       dest.replaceChildren();
       textarea.disabled = true;
-      textarea.placeholder = 'Mandar mensagem desligado nesta sessão';
+      textarea.placeholder = words('Mandar mensagem desligado nesta sessão');
       status.replaceChildren(statusLine({ kind: 'info', icon: 'info', title: why.title, text: why.text }));
       note.hidden = true;
       actions.replaceChildren(...(a.reason === 'no_live_process' ? [openControl()].filter(Boolean) : []), sendButton('Enviar', { enabled: false }));
@@ -633,7 +638,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
         el('button', { type: 'button', class: 'btn outline sm-cancel', onClick: () => cancelDictation() }, icon('x'), 'Cancelar'),
         el('button', { type: 'button', class: 'btn filled sm-stop', onClick: () => void finishDictation() }, icon('stop'), 'Parar e transcrever'),
       );
-    } else actions.replaceChildren(...commandButtons(a.remoteControl).filter(Boolean), micButton(), ...send);
+    } else actions.replaceChildren(...(inProject() ? [] : commandButtons(a.remoteControl).filter(Boolean)), micButton(), ...send);
     if (wantFocus && !textarea.disabled) {
       wantFocus = false;
       textarea.focus();

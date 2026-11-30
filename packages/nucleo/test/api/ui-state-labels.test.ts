@@ -643,9 +643,9 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
       const area = new ElementoFalso('main');
       const stop = await detail.mount(area, f.ctx);
       try {
-        await until(() => area.querySelectorAll('.sd-pills').length > 0, 'the pills');
+        await until(() => area.querySelectorAll('.sd-top').length > 0, 'the header');
         const band = [detail.bandTitle({ attention: { level: 'blocked', reason: 'permission' }, banner: null }), detail.bandTitle({ attention: { level: 'blocked', reason: 'error' }, banner: null })].join(' | ');
-        return `${texto(area.querySelector('.sd-pills'))} | ${band}`;
+        return `${texto(area.querySelector('.sd-top'))} | ${band}`;
       } finally {
         stop?.();
         f.leave.abort();

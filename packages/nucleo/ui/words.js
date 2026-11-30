@@ -3,7 +3,7 @@
    the table. A screen asks `words(text)` for what it writes and never decides by mode itself; Dev gets the text back as it came.
    Internal names (routes, ids, classes, keys) are never run through here, only what the person reads. */
 
-import { stateLabelMode } from './state-labels.js';
+import { boardColumnLabel, stateLabelMode } from './state-labels.js';
 
 /** The whole texts of the table, Dev to Projeto; a text that is not here is kept. */
 export const PROJECT_PHRASES = Object.freeze({
@@ -17,7 +17,7 @@ export const PROJECT_PHRASES = Object.freeze({
   Analytics: 'Custo',
   'Por status do Project': 'Status',
   'CI falhou': 'A verificação automática falhou',
-  'PR aberto': 'Em revisão',
+  'PR aberto': boardColumnLabel('review'),
   'PR mergeado': 'Aceito',
   ADR: 'Decisão técnica',
   PDR: 'Decisão de produto',
