@@ -529,7 +529,7 @@ describe('Analytics: Custo', () => {
 test('the registry: the item is "Uso e custo" (#754); /ui/analytics/cost opens the same screen and lights it', () => {
   const a = findScreen('/ui/analytics');
   assert.equal(a.screen.id, 'analytics');
-  assert.deepEqual(a.screen.item, { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 3 } });
+  assert.deepEqual(a.screen.item, { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 4 } });
   const c = findScreen('/ui/analytics/cost');
   assert.equal(c.screen.highlights, 'analytics');
   assert.deepEqual(c.params, { tab: 'cost' });

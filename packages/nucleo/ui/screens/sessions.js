@@ -160,6 +160,7 @@ export function shortId(id) {
 export const COLUMNS = [
   ['c-session', 'Sessão', true],
   ['c-status', 'Estado', true],
+  ['c-repo', 'Repositório', true],
   ['c-machine', 'Máquina', true],
   ['c-duration', 'Duração', true],
   ['c-activity', 'Atualizada', true],
@@ -167,12 +168,12 @@ export const COLUMNS = [
   ['c-open', 'Abrir', false],
 ];
 
-// #754, ADR-0028: Essencial keeps three columns of the table "O que some e o que fica" (title, state, last activity), with the names Completo gives them; a column
-// that is not here is not drawn in Essencial, in its header nor in its row.
-const ESSENTIAL_COLUMNS = new Set(['c-session', 'c-status', 'c-activity']);
+// #754, ADR-0028: Essencial keeps four columns (title, state, repository, last activity); a column that is not here is not drawn in Essencial, in its header nor in
+// its row. The repository is the folder name, which Completo already shows in the line under the title, so it has no column of its own there.
+const ESSENTIAL_COLUMNS = new Set(['c-session', 'c-status', 'c-repo', 'c-activity']);
 
 /** The columns of the table in the current mode: `[className, label, shown]`, in order. */
-export const columnsNow = () => (inProject() ? COLUMNS.filter(([c]) => ESSENTIAL_COLUMNS.has(c)) : COLUMNS);
+export const columnsNow = () => COLUMNS.filter(([c]) => (inProject() ? ESSENTIAL_COLUMNS.has(c) : c !== 'c-repo'));
 
 /**
  * #61: whether a row can have a live process to message. A completed session ended its process, so
@@ -408,6 +409,7 @@ export async function mount(area, ctx) {
       /* #759: the title is the session's name; the folder and the id are the secondary line. */
       'c-session': el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentMonogram(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), project ? null : metaOf(s)))),
       'c-status': el('td', { class: 'st' }, stateCell(s.status, s.attention)),
+      'c-repo': el('td', { class: 'repo', title: s.cwd ?? '' }, s.cwd ? lastPart(s.cwd) : ''),
       'c-activity': el('td', { class: 'when', title: new Date(s.lastActivity).toLocaleString('pt-BR') }, age(s.lastActivity)),
     };
     if (!project) {

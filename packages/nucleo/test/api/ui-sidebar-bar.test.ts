@@ -127,11 +127,18 @@ describe('#754 C: the merged screens light the item that receives them', () => {
 });
 
 describe('#754 C: the Projeto bar', () => {
-  test('Agora has "Mural ao vivo" and "Sessões"; Entrega has the board, Decisões and "Uso e custo"; no machine, no Configuração', () => {
+  test('Agora has "Mural ao vivo" and "Sessões"; Entrega has the board, Repositórios, Decisões and "Uso e custo"; no machine, no Configuração', () => {
     assert.deepEqual(bar(SCREENS, 'project'), [
       ['main', 'Agora', ['wall:Mural ao vivo', 'sessions:Sessões']],
-      ['delivery', 'Entrega', ['work:Quadro do trabalho', 'decisions:Decisões', 'analytics:Uso e custo']],
+      ['delivery', 'Entrega', ['work:Quadro do trabalho', 'repos:Repositórios', 'decisions:Decisões', 'analytics:Uso e custo']],
     ]);
+  });
+
+  test('the six items in the order of the issue, with the remote machines out in every state', () => {
+    const machines = ['connected', 'unreachable', 'stopped'].map((state, i) => ({ id: `ws${i}`, label: `Workstation ${i}`, state }));
+    const items = (sidebarSections([...SCREENS, ...machineItems(machines)], SECTIONS, 'project') as Block[]).flatMap((s) => s.items.map((t) => t.item.label));
+    assert.deepEqual(items, ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
+    assert.equal((sidebarSections([...SCREENS, ...machineItems(machines)], SECTIONS, 'dev') as Block[]).some((s) => s.id === 'machines'), true, 'Completo keeps them');
   });
 
   test('Decisões opens the product decisions in Projeto and the ones of the conversations in Dev; the routes stay (#754)', () => {
@@ -243,7 +250,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
     const { nav } = rig();
     assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Uso e custo', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Esta máquina', 'Configuração']);
     mode('project');
-    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Decisões', 'Uso e custo']);
+    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
     mode('dev');
     assert.equal(labels(nav).length, 8);
   });
@@ -251,7 +258,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
   test('an item the mode hides is not rendered: Tab cannot reach it', () => {
     const { nav } = rig();
     mode('project');
-    for (const id of ['repos', 'this-machine', 'agent-config']) assert.equal(nav.querySelector(`[data-screen="${id}"]`), null, id);
+    for (const id of ['this-machine', 'agent-config']) assert.equal(nav.querySelector(`[data-screen="${id}"]`), null, id);
     assert.equal(nav.querySelector('[data-section="machines"]'), null);
     assert.equal(nav.querySelector('[data-section="foot"]'), null);
   });
@@ -289,7 +296,7 @@ describe('#754 C: the nav draws the mode and redraws on a switch', () => {
     mode('project');
     const { nav, readMachines } = rig([machine('down', { state: 'unreachable', reason: 'port-closed' })]);
     await readMachines();
-    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Decisões', 'Uso e custo']);
+    assert.deepEqual(labels(nav), ['Mural ao vivo', 'Sessões', 'Quadro do trabalho', 'Repositórios', 'Decisões', 'Uso e custo']);
   });
 
   test('createNav gives a stop that ends the listening to the mode', () => {

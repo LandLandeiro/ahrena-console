@@ -110,12 +110,22 @@ describe('#754 Sessões in Essencial', () => {
     assert.equal(search.getAttribute('aria-label'), 'Buscar sessões');
   });
 
-  test('only the columns Sessão, Estado and Atualizada', async () => {
+  test('only the columns Sessão, Estado, Repositório and Atualizada, the repository being the folder name', async () => {
     mode('project');
     const o = await open(list([item('11111111-aaaa-bbbb')]));
     scope = o.leave;
-    assert.deepEqual(all(o.area, 'th').map((t) => texto(t)), ['Sessão', 'Estado', 'Atualizada']);
-    assert.equal(all(o.area, 'tbody tr')[0].querySelectorAll('td').length, 3);
+    assert.deepEqual(all(o.area, 'th').map((t) => texto(t)), ['Sessão', 'Estado', 'Repositório', 'Atualizada']);
+    const cells = all(all(o.area, 'tbody tr')[0], 'td');
+    assert.equal(cells.length, 4);
+    assert.equal(texto(cells[2]), 'projeto-exemplo');
+  });
+
+  test('the columns are read from the mode at every draw, and Completo has no repository column', () => {
+    mode('project');
+    assert.deepEqual(sessions.columnsNow().map(([c]: string[]) => c), ['c-session', 'c-status', 'c-repo', 'c-activity']);
+    mode('dev');
+    assert.equal(sessions.columnsNow().length, 7);
+    assert.equal(sessions.columnsNow().some(([c]: string[]) => c === 'c-repo'), false);
   });
 
   test('no id, cost, agents, folder, duration or message on the row', async () => {

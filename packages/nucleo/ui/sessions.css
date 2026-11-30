@@ -141,3 +141,6 @@
   .table .sessions-open { grid-area: open; }
   .table .session-row td.msg { display: none; }
 }
+/* ADR-0029, issue 754: the repository column of Essencial. */
+.table .c-repo { width: 20%; }
+.table .repo { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

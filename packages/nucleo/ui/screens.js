@@ -107,7 +107,7 @@ export const SCREENS = [
   {
     id: 'repos',
     route: '/ui/repos',
-    item: { label: 'Repositórios', icon: 'repos', section: 'delivery' },
+    item: { label: 'Repositórios', icon: 'repos', section: 'delivery', project: { order: 2 } },
     title: 'Repositórios',
     sub: null,
     icon: 'repos',
@@ -154,7 +154,7 @@ export const SCREENS = [
   {
     id: 'analytics',
     route: '/ui/analytics',
-    item: { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 3 } },
+    item: { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 4 } },
     title: 'Analytics',
     sub: null,
     icon: 'analytics',
@@ -191,7 +191,7 @@ export const SCREENS = [
   {
     id: 'decisions',
     route: '/ui/decisions',
-    item: { label: 'Decisões', icon: 'decision', section: 'delivery', project: { order: 2, route: '/ui/pdrs' } },
+    item: { label: 'Decisões', icon: 'decision', section: 'delivery', project: { order: 3, route: '/ui/pdrs' } },
     title: 'Decisões',
     sub: null,
     icon: 'decision',

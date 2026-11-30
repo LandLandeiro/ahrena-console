@@ -13,11 +13,11 @@ const offered = (path: string) => offeredInEssential(screen(path));
 
 describe('#754 which screens Essencial offers', () => {
   test('the screens of the Essencial bar are offered', () => {
-    for (const path of ['/ui/wall', '/ui/sessions', '/ui/work', '/ui/decisions', '/ui/analytics']) assert.equal(offered(path), true, path);
+    for (const path of ['/ui/wall', '/ui/sessions', '/ui/work', '/ui/repos', '/ui/decisions', '/ui/analytics']) assert.equal(offered(path), true, path);
   });
 
   test('the details and the merged screens of an offered screen are offered', () => {
-    for (const path of ['/ui/sessions/abc-123', '/ui/sessions/abc-123/agents/main', '/ui/history', '/ui/kanban', '/ui/project', '/ui/analytics/cost', '/ui/adrs', '/ui/pdrs', '/ui/adrs/acme/app/0001-x', '/ui/pdrs/acme/app/0002-y', '/ui']) {
+    for (const path of ['/ui/sessions/abc-123', '/ui/sessions/abc-123/agents/main', '/ui/repos/acme/app', '/ui/repos/acme/app/instructions', '/ui/history', '/ui/kanban', '/ui/project', '/ui/analytics/cost', '/ui/adrs', '/ui/pdrs', '/ui/adrs/acme/app/0001-x', '/ui/pdrs/acme/app/0002-y', '/ui']) {
       assert.equal(offered(path), true, path);
     }
   });
@@ -33,13 +33,13 @@ describe('#754 which screens Essencial offers', () => {
     for (const id of devOnly) assert.equal(offeredInEssential(SCREENS.find((s: Entry) => s.id === id)), false, id);
   });
 
-  test('it follows the table: a screen that gets an Essencial item, and its details, become offered', () => {
-    const screens = SCREENS.map((s: Entry) => (s.id === 'repos' ? { ...s, item: { ...s.item, project: { order: 4 } } } : s));
-    const byId = (id: string) => screens.find((s: Entry) => s.id === id);
-    assert.equal(offeredInEssential(byId('repos'), screens), true);
-    assert.equal(offeredInEssential(byId('repo'), screens), true, 'the repo detail lights Repositórios');
-    assert.equal(offeredInEssential(byId('repo-tab'), screens), true);
-    assert.equal(offeredInEssential(SCREENS.find((s: Entry) => s.id === 'repo')), false, 'and not before');
+  test('it follows the table: a screen that gets an Essencial item, and its details, become offered; one that loses it, not', () => {
+    const without = SCREENS.map((s: Entry) => (s.id === 'repos' ? { ...s, item: { label: 'Repositórios', icon: 'repos', section: 'delivery' } } : s));
+    const byId = (id: string) => without.find((s: Entry) => s.id === id);
+    assert.equal(offeredInEssential(byId('repos'), without), false);
+    assert.equal(offeredInEssential(byId('repo'), without), false, 'the repo detail lights Repositórios');
+    assert.equal(offeredInEssential(byId('repo-tab'), without), false);
+    for (const id of ['repos', 'repo', 'repo-tab']) assert.equal(offeredInEssential(SCREENS.find((s: Entry) => s.id === id)), true, `${id} with the real table`);
   });
 
   test('a missing screen is not offered', () => {
@@ -52,7 +52,7 @@ describe('#754 where a switch of the mode takes the person', () => {
   const MURAL = '/ui/wall';
 
   test('a switch to Essencial on an offered screen keeps the route', () => {
-    for (const path of ['/ui/wall', '/ui/sessions', '/ui/sessions/abc-123', '/ui/work', '/ui/decisions', '/ui/adrs', '/ui/analytics', '/ui/history']) {
+    for (const path of ['/ui/wall', '/ui/sessions', '/ui/sessions/abc-123', '/ui/work', '/ui/repos', '/ui/repos/acme/app', '/ui/decisions', '/ui/adrs', '/ui/analytics', '/ui/history']) {
       assert.equal(routeAfterModeSwitch('project', path), null, path);
     }
   });
