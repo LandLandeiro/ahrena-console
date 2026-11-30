@@ -57,7 +57,7 @@ describe('github-connect.js: the pure parts', () => {
   });
 
   test('the footer says "GitHub · conectar", "esperando" or "<login> · conectado" (ghFooter)', () => {
-    assert.deepEqual(gc.footerState({ state: 'disconnected' }), { name: 'GitHub', label: 'conectar', tone: 'off' });
+    assert.deepEqual(gc.footerState({ state: 'disconnected' }), { name: 'GitHub', label: 'não conectado', tone: 'off' });
     assert.deepEqual(gc.footerState({ state: 'pending' }), { name: 'GitHub', label: 'esperando', tone: 'pending' });
     assert.deepEqual(gc.footerState({ state: 'connected', login: 'dev-sintetico' }), { name: 'dev-sintetico', label: 'conectado', tone: 'on' });
     assert.deepEqual(gc.footerState({ state: 'connected', login: null }), { name: 'GitHub', label: 'conectado', tone: 'on' });
@@ -85,32 +85,32 @@ describe('github-connect.js: the pure parts', () => {
     let github: Record<string, unknown> = { state: 'disconnected' };
     const reads: string[] = [];
     const node = new ElementoFalso('a');
-    node.setAttribute('hidden', '');
     const footer = gc.createGithubFooter({ node, read: async (r: string) => (reads.push(r), { github }) });
     assert.equal(node.getAttribute('href'), '/ui/connections');
     await footer.refresh();
     assert.deepEqual(reads, ['/api/connections']);
-    assert.equal(node.hasAttribute('hidden'), false);
-    assert.equal(texto(node), 'GitHub conectar');
+    assert.equal(texto(node), 'Conexões GitHub não conectado');
     assert.equal(node.getAttribute('data-state'), 'off');
     github = { state: 'pending' };
     await footer.refresh();
-    assert.equal(texto(node), 'GitHub esperando');
+    assert.equal(texto(node), 'Conexões GitHub esperando');
     github = { state: 'connected', login: '<b>dev</b>' };
     await footer.refresh();
-    assert.equal(texto(node), 'GitHub conectado', 'the line says "GitHub conectado": the login is no longer in the visible text, it is cut at 248 px');
-    assert.equal(node.getAttribute('aria-label'), 'GitHub: conectado como <b>dev</b>');
-    assert.equal(node.getAttribute('title'), 'GitHub: conectado como <b>dev</b>', 'the login is text, in the title');
-    assert.equal(node.querySelector('.cc-gh-name')!.textContent, 'GitHub');
+    assert.equal(texto(node), 'Conexões GitHub conectado', 'the login is not in the visible text: the menu is 248 px wide');
+    assert.equal(node.getAttribute('aria-label'), 'Conexões, GitHub: conectado como <b>dev</b>');
+    assert.equal(node.getAttribute('title'), 'Conexões, GitHub: conectado como <b>dev</b>', 'the login is text, in the title');
+    assert.equal(node.querySelector('.cc-menu-name')!.textContent, 'Conexões');
     github = { state: 'unavailable', reason: 'no-vault' };
     await footer.refresh();
-    assert.equal(texto(node), 'GitHub indisponível');
-    assert.equal(node.getAttribute('title'), 'GitHub: indisponível');
+    assert.equal(texto(node), 'Conexões GitHub indisponível');
+    assert.equal(node.getAttribute('title'), 'Conexões, GitHub: indisponível');
     github = { state: 'connected', login: '<b>dev</b>' };
     await footer.refresh();
     const failing = gc.createGithubFooter({ node, read: async () => Promise.reject(new Error('404')) });
     await failing.refresh();
-    assert.equal(texto(node), 'GitHub conectado', 'a failed read keeps what was there');
+    assert.equal(texto(node), 'Conexões GitHub conectado', 'a failed read keeps what was there');
+    footer.draw(null);
+    assert.equal(texto(node), 'Conexões', 'without a state the item still opens Conexões');
   });
 
   test('#750: the line has no github drawing, so the loader of "esperando" is not hidden by a first-child rule', async () => {
@@ -123,7 +123,7 @@ describe('github-connect.js: the pure parts', () => {
   });
 
   test('the shell wires the footer: index.html has the card, app.js refreshes it on boot, restart and connections', () => {
-    assert.match(readFileSync(`${UI_FOLDER}index.html`, 'utf8'), /<a class="cc-gh" id="github" hidden><\/a>/);
+    assert.match(readFileSync(`${UI_FOLDER}index.html`, 'utf8'), /<a class="cc-menu-item cc-gh" id="github" href="\/ui\/connections">/);
     const app = readFileSync(`${UI_FOLDER}app.js`, 'utf8');
     assert.match(app, /createGithubFooter\(\{ node: document\.getElementById\('github'\), read: shellRead \}\)/);
     assert.match(app, /if \(connectionChanged\(changes\)\) githubFooter\.refresh\(\);/);

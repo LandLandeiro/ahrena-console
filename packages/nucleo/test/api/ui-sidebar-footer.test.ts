@@ -30,12 +30,12 @@ describe('issue 750: the markup of the footer', () => {
     // #754: the person icon, hidden: "Você" is written beside it.
     assert.match(html, /<span class="cc-avatar"><svg class="cc-agent-person"[^>]*aria-hidden="true">/);
     assert.match(html, /<b>Você<\/b>/);
-    assert.match(html, /<a class="cc-gh" id="github" hidden><\/a>/);
+    assert.doesNotMatch(html, /<div class="cc-me-text">\s*<b>Você<\/b>\s*<a/, 'the footer is one row: no GitHub line under "Você"');
     assert.match(html, /<button type="button" class="cc-ibtn" id="theme-button"><\/button>/);
     assert.match(html, /<button type="button" class="cc-ibtn" id="account-button" aria-label="Opções da conta" aria-expanded="false" aria-controls="account-menu">/);
     assert.doesNotMatch(html, /aria-haspopup="true"/, 'the menu is a disclosure, not a role=menu: it promises nothing it does not do');
     assert.match(html, /<div class="cc-menu" id="account-menu" hidden>/);
-    assert.match(html, /<a class="cc-menu-item" href="\/ui\/connections">Conexões<\/a>/);
+    assert.match(html, /<a class="cc-menu-item cc-gh" id="github" href="\/ui\/connections"><span class="cc-menu-name">Conexões<\/span><\/a>/);
     assert.match(html, /id="port"/);
   });
 
@@ -401,20 +401,21 @@ describe('#754: the foot never cuts the name or the state', () => {
   const css = readFileSync(`${UI_FOLDER}shell.css`, 'utf8');
   const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.\\[\\]="()>:+-]/g, '\\$&')} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
 
-  test('the state sits on a second row below the name, across the width left by the avatar', () => {
+  test('the footer is one row: the avatar, "Você" and the three buttons; the GitHub state lives in the account menu', () => {
     assert.match(rule('.cc-me'), /display: grid/);
     assert.match(rule('.cc-me-text'), /display: contents/);
-    assert.match(rule('.cc-gh'), /grid-row: 2/);
-    assert.match(rule('.cc-gh'), /grid-column: 2 \/ -1/);
+    assert.match(rule('.cc-me > .cc-avatar'), /grid-row: 1;/);
+    assert.doesNotMatch(rule('.cc-me > .cc-avatar'), /span 2/);
+    assert.doesNotMatch(css, /grid-row: 2/, 'nothing sits on a second row of the footer');
   });
 
-  test('neither the name nor the state is ellipsised or kept on one line; they wrap instead', () => {
-    for (const selector of ['.cc-gh', '.cc-gh .cc-gh-name', '.cc-gh-state', '.cc-me-text b']) {
-      const body = rule(selector);
-      assert.doesNotMatch(body, /text-overflow:\s*ellipsis/, selector);
-      assert.doesNotMatch(body, /white-space:\s*nowrap/, selector);
-    }
-    assert.match(rule('.cc-gh'), /flex-wrap: wrap/);
+  test('the name wraps instead of being cut; the state beside Conexões is one quiet line, never the attention yellow', () => {
+    const body = rule('.cc-me-text b');
+    assert.doesNotMatch(body, /text-overflow:\s*ellipsis/);
+    assert.doesNotMatch(body, /white-space:\s*nowrap/);
+    assert.match(rule('.cc-gh-state'), /white-space: nowrap/);
+    assert.match(rule('.cc-gh-state'), /color: var\(--muted\)/);
+    assert.doesNotMatch(css, /\.cc-gh[^{]*\{[^}]*status-waiting/, 'no rule of the GitHub state uses the attention colour');
   });
 
   test('the three buttons stay together on the first row, 28 px each (24 px target rule)', () => {

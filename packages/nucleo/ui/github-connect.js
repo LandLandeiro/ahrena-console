@@ -92,7 +92,9 @@ function revokedEmpty({ what, navigate }) {
 /** The C42 empty state for a screen id of `CONNECT_TEXT`. */
 export const connectEmptyFor = (screen, navigate) => connectEmpty({ what: CONNECT_TEXT[screen] ?? '', navigate });
 
-// ---------- the sidebar footer (ghFooter, C39 to C42) ----------
+// ---------- the GitHub state in the account menu (ghFooter, C39 to C42) ----------
+// It used to be a second line under "Você" in the footer; it now sits beside "Conexões" in the menu of the
+// account button, so the footer is one row and the attention colour stays for what needs the person.
 
 /** The last connection status the footer read: the C42 empty state tells a revoked credential apart (issue 372). */
 let known = null;
@@ -104,11 +106,11 @@ export function footerState(github) {
   if (github.state === 'connected') return { name: login ?? 'GitHub', label: 'conectado', tone: 'on' };
   if (github.state === 'pending') return { name: 'GitHub', label: 'esperando', tone: 'pending' };
   if (github.state === 'unavailable') return { name: 'GitHub', label: 'indisponível', tone: 'off' };
-  return { name: 'GitHub', label: 'conectar', tone: 'off' };
+  return { name: 'GitHub', label: 'não conectado', tone: 'off' };
 }
 
 /**
- * The footer card: a link to Conexões with the GitHub state. `read` is the shell's read layer; call
+ * The "Conexões" item of the account menu, with the GitHub state beside it. `read` is the shell's read layer; call
  * `refresh()` on start, on every `connections` change and when the core restarts.
  */
 export function createGithubFooter({ node, read }) {
@@ -117,22 +119,24 @@ export function createGithubFooter({ node, read }) {
   function draw(github) {
     known = github && typeof github === 'object' ? github : null;
     const s = footerState(github);
-    if (!s) {
-      node.setAttribute('hidden', '');
-      return;
-    }
     const key = JSON.stringify(s);
-    node.removeAttribute('hidden');
     if (key === last) return;
     last = key;
+    if (!s) {
+      delete node.dataset.state;
+      node.removeAttribute('aria-label');
+      node.removeAttribute('title');
+      node.replaceChildren(el('span', { class: 'cc-menu-name' }, 'Conexões'));
+      return;
+    }
     node.dataset.state = s.tone;
     // ADR-0028: 248 px cuts the login, so it goes in the title and the accessible name.
-    const said = `GitHub: ${s.label}${s.tone === 'on' && s.name !== 'GitHub' ? ` como ${s.name}` : ''}`;
+    const said = `Conexões, GitHub: ${s.label}${s.tone === 'on' && s.name !== 'GitHub' ? ` como ${s.name}` : ''}`;
     node.setAttribute('aria-label', said);
     node.setAttribute('title', said);
     node.replaceChildren(
-      el('span', { class: 'cc-gh-name' }, 'GitHub'),
-      el('span', { class: 'cc-gh-state' }, s.tone === 'pending' ? icon('wall-loader') : null, s.label),
+      el('span', { class: 'cc-menu-name' }, 'Conexões'),
+      el('span', { class: 'cc-gh-state' }, s.tone === 'pending' ? icon('wall-loader') : null, `GitHub ${s.label}`),
     );
   }
   async function refresh() {
