@@ -7,7 +7,7 @@
 //   item stays lit while it is open (the session detail lights Sessions, as in A5; a merged screen lights the item
 //   that receives it, decision 0029).
 // - `item.project`: the item in the Essencial mode (`project`, #754). Without it, the mode hides the item (never its route: the screen
-//   opens by link). With it, `{ section?, route?, order? }` say what changes there: the block and the route (the Dev
+//   opens by link). With it, `{ section?, route?, order? }` say what changes there: the block and the route (the Completo
 //   ones when missing) and the place inside the block (`order`, ascending; the registry order when missing). Both modes
 //   read the same words (#754): the mode hides information, it renames nothing.
 // - `file`: the screen module in `ui/screens/`. Without it, the shell shows the header and the empty state.
@@ -460,8 +460,7 @@ export function findScreen(path, screens = SCREENS) {
 // A screen that lost its item to a merge keeps its route and gets, at its top, a row of tabs: links to routes that already
 // exist (ui/screen-tabs.js draws it). Each set is named after the item that receives its screens; its first tab is that item's
 // screen. A tab names the screens it covers (`screens`, the first one gives the route; the others are the same screen with a
-// parameter and keep the tab current) and may be for one mode only (`mode`). A set or a tab that the Projeto bar names
-// differently says it in `mode`; the labels are the same in both modes (#754).
+// parameter and keep the tab current) and may be for one mode only (`mode`). A tab may be for one mode only (`mode: 'dev'`, Completo only); both modes read the same labels (#754).
 export const TAB_SETS = [
   {
     id: 'sessions',

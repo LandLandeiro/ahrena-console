@@ -748,7 +748,8 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
 const TOOL_STATE = {
   ok: { rotulo: 'OK', icone: 'ok' },
   error: { rotulo: 'Erro', icone: 'error' },
-  permission: { rotulo: 'Aguardando permissão', icone: 'hourglass' },
+  // #754: the permission label comes from state-labels.js, so both modes read the same.
+  permission: { get rotulo() { return stateLabel('permission'); }, icone: 'hourglass' },
   running: { rotulo: 'Rodando', icone: 'clock' },
 };
 

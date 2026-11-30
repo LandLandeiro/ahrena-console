@@ -126,6 +126,16 @@ describe('#754 the Mural in Essencial shows what the person follows', () => {
     stop();
   });
 
+  test('a stored choice that hides the step and the machine does not hide them in Essencial, which has no panel to bring them back', async () => {
+    store.set(display.DISPLAY_KEY_PROJECT, JSON.stringify({ v: 1, show: { plan: false, machine: false } }));
+    mode('project');
+    const { area, stop } = await start([blocked('remote-card', { machine: WS }), session('row-1')], { machines: [LOCAL, WS] });
+    assert.equal(text(area, 'row-1', '.wall-ratio'), 'passo 2 de 4');
+    assert.equal(text(area, 'remote-card', '[data-foot="step"]'), 'Passo 2 de 4');
+    assert.equal(text(area, 'remote-card', '.mf-mach'), 'Workstation');
+    stop();
+  });
+
   test('the conversation use is no number and no bar: at 85% only the warning sentence stays', async () => {
     mode('project');
     const { area, stop } = await start([blocked('card-1', { context: { pct: 85 }, plan: null })]);

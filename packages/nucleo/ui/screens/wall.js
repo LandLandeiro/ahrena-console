@@ -13,7 +13,7 @@ import { agentAvatar } from '../agent-icon.js';
 import { openAction } from '../open-action.js';
 import { newSessionButton } from '../new-session.js';
 import { displayButton } from '../display-panel.js';
-import { displayMode, getDisplay, onDisplayChange } from '../display.js';
+import { displayDefaults, displayMode, getDisplay, onDisplayChange } from '../display.js';
 import { machineShown, techLine } from '../wall-display.js';
 import { clockOf, countsOf, duoCells, sectionOf, sectionsOf, summaryOf, summaryText } from '../wall-sections.js';
 import { liveChanges, snapshotOf } from '../wall-live.js';
@@ -647,7 +647,7 @@ export async function mount(area, ctx) {
     const held = { toggled, popover, key: holder ? (holder.getAttribute('data-key') ?? holder.getAttribute('data-session')) : null };
     const fresh = [];
     const nodes = build(fresh);
-    area.setAttribute('data-wall-density', getDisplay().density);
+    area.setAttribute('data-wall-density', displayMode() === 'project' ? displayDefaults('project').density : getDisplay().density);
     place(nodes);
     if (area.scrollTop !== top) area.scrollTop = top;
     const target = focusTarget(was, held, fresh);
@@ -689,8 +689,8 @@ export async function mount(area, ctx) {
     const known = machines.hasRemotes();
     // ADR-0029, issue 754: the Exibir choice of the current mode, read at every draw.
     const shown = getDisplay();
-    // ADR-0029, issue 754: Essencial draws no model, cost, usage or branch, whatever its stored choice says.
-    const view = { ...shown, show: displayMode() === 'project' ? { ...shown.show, model: false, usage: false, branch: false } : shown.show, mode: displayMode(), moved, answer, hover, canAnswer: typeof ctx.answer === 'function' };
+    // ADR-0029, issue 754: Essencial has no Exibir panel, so it draws from the mode's defaults (the step and the machine on; no model, cost, usage or branch), whatever its stored choice says.
+    const view = { ...shown, ...(displayMode() === 'project' ? displayDefaults('project') : {}), mode: displayMode(), moved, answer, hover, canAnswer: typeof ctx.answer === 'function' };
     // ADR-0028, issue 751: the monogram paints an identity, so it shows only when the sessions drawn, in every section, have two or more agents.
     const mono = new Set(cards.map(agentOf)).size > 1;
     const by = sectionsOf(cards);

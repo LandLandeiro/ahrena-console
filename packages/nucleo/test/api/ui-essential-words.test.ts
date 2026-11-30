@@ -20,7 +20,7 @@ const message = await import('../../ui/screens/session-message.js');
 const essential = () => labels.setStateLabelMode('project');
 afterEach(() => labels.setStateLabelMode('dev'));
 
-/** Runs `read` in Completo, then in Essencial, and returns both. */
+/** Runs `read` in Completo, then in Essencial, and returns both (#754). */
 function inBoth<T>(read: () => T): [T, T] {
   labels.setStateLabelMode('dev');
   const full = read();
