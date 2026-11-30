@@ -14,7 +14,7 @@
 import { header, el, icon } from '../dom.js';
 import { costSub } from '../subtitles.js';
 import { loading, error, errorBand, empty } from '../states.js';
-import { inProject, words } from '../words.js';
+import { inProject } from '../state-labels.js';
 
 export const OVERVIEW_ROUTE = '/api/analytics';
 export const COST_ROUTE = '/api/analytics/cost';
@@ -91,7 +91,7 @@ export function modelClass(id) {
   return 'an-m3';
 }
 
-const plural = (n, one, many) => words(`${integer.format(n)} ${n === 1 ? one : many}`);
+const plural = (n, one, many) => `${integer.format(n)} ${n === 1 ? one : many}`;
 
 // ---------- Cor da conta ----------
 
@@ -349,7 +349,7 @@ export function tabs(current) {
   const tab = (id, label, href) => el('a', { href, class: current === id ? 'an-on' : null, 'aria-current': current === id ? 'page' : null }, label);
   return el(
     'nav',
-    { class: 'an-seg an-tabs', 'aria-label': inProject() ? 'Abas do Custo' : 'Abas do Analytics' },
+    { class: 'an-seg an-tabs', 'aria-label': 'Abas do Analytics' },
     tab('overview', 'Visão geral', '/ui/analytics'),
     tab('cost', 'Custo', '/ui/analytics/cost'),
     tab('delivery', 'Entregas', '/ui/analytics/delivery'),
@@ -434,7 +434,7 @@ function projectOverview(d, n, noPrice, u30) {
     el(
       'div',
       { class: 'an-stats an-two' },
-      stat({ id: 'sessions', rotulo: words('Sessões'), valor: quantity(n.sessions.total), sub: `${quantity(n.sessions.active)} trabalhando`, icone: 'sessions', cor: 'accent' }),
+      stat({ id: 'sessions', rotulo: 'Sessões', valor: quantity(n.sessions.total), sub: `${quantity(n.sessions.active)} trabalhando`, icone: 'sessions', cor: 'accent' }),
       stat({
         id: 'cost',
         rotulo: 'Custo',
@@ -451,11 +451,11 @@ function projectOverview(d, n, noPrice, u30) {
       { class: 'an-grid-2 an-wide' },
       card(
         'Últimos 30 dias',
-        words('sessões por dia'),
+        'sessões por dia',
         ...bars30(u30.days),
-        footer(u30.peak ? ['Pico ', el('b', {}, integer.format(u30.peak.sessions)), ` em ${shortDate(u30.peak.day)}`] : [words('Sem sessões no período')], ['Total ', el('b', {}, integer.format(u30.total ?? 0))]),
+        footer(u30.peak ? ['Pico ', el('b', {}, integer.format(u30.peak.sessions)), ` em ${shortDate(u30.peak.day)}`] : ['Sem sessões no período'], ['Total ', el('b', {}, integer.format(u30.total ?? 0))]),
       ),
-      card('Por dia da semana', words('sessões'), list((d.weekday ?? []).map((s) => ({ nome: dayLabel(s.day), valor: s.sessions, texto: integer.format(s.sessions), dica: `${dayLabel(s.day)}: ${plural(s.sessions, 'sessão', 'sessões')}` })), words('Nenhuma sessão ainda.'))),
+      card('Por dia da semana', 'sessões', list((d.weekday ?? []).map((s) => ({ nome: dayLabel(s.day), valor: s.sessions, texto: integer.format(s.sessions), dica: `${dayLabel(s.day)}: ${plural(s.sessions, 'sessão', 'sessões')}` })), 'Nenhuma sessão ainda.')),
     ),
   ];
 }
@@ -567,7 +567,7 @@ export const dayLabel = (day) => WEEKDAY_LABELS[day] ?? day;
 
 /** The screen's header; on a narrow window the actions go down a line (`an-head`). */
 export function analyticsHeader(sub, actions = []) {
-  const c = header({ icon: 'analytics', title: words('Analytics'), sub, actions });
+  const c = header({ icon: 'analytics', title: 'Analytics', sub, actions });
   c.setAttribute('class', 'cc-head an-head');
   return c;
 }
@@ -592,11 +592,11 @@ export async function mount(area, ctx, { releituraMs: rereadMs = REREAD_MS } = {
   const costLine = (data) => (tab === 'cost' ? costSub({ today: data?.todaySummary?.usd, average: data?.period?.dailyAverage, days: data?.days ?? days }) : null);
 
   if (!tab) {
-    ctx.title?.(words('Analytics'));
+    ctx.title?.('Analytics');
     area.replaceChildren(head(), empty({ title: 'Aba não encontrada', text: `O Analytics não tem a aba "${requested}".`, action: { label: 'Ir para a Visão geral', onClick: () => ctx.navigate('/ui/analytics') } }));
     return () => {};
   }
-  ctx.title?.(inProject() ? 'Custo' : tab === 'cost' ? 'Analytics · Custo' : 'Analytics');
+  ctx.title?.(tab === 'cost' ? 'Analytics · Custo' : 'Analytics');
 
   const exportButton = () =>
     el('button', { type: 'button', class: 'btn', title: 'Baixar o JSON do que está na tela', onClick: () => last && download(fileName(tab, last, days), last) }, icon('an-download'), 'Exportar');
@@ -634,7 +634,7 @@ export async function mount(area, ctx, { releituraMs: rereadMs = REREAD_MS } = {
       if (withNothing(data)) {
         nodes =
           tab === 'overview'
-            ? [head(), empty({ title: words('Nenhuma sessão ainda'), text: words('Os números aparecem quando o console registrar a primeira sessão do Claude Code.') })]
+            ? [head(), empty({ title: 'Nenhuma sessão ainda', text: 'Os números aparecem quando o console registrar a primeira sessão do Claude Code.' })]
             : [head([selector()]), tabs('cost'), empty({ title: `Nenhum custo nos últimos ${days} dias`, text: 'Escolha um período maior ou volte depois de usar o Claude Code.' })];
       } else nodes = [head(actions(data), costLine(data)), ...(tab === 'cost' ? costScreen(data) : overviewScreen(data))];
       area.replaceChildren(...nodes);

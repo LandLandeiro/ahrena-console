@@ -22,7 +22,6 @@
 import { el, icon } from './dom.js';
 import { write as defaultWrite } from './api.js';
 import { setBusy } from './button-action.js';
-import { words } from './words.js';
 
 /** How long a success stays beside the button. */
 export const SUCCESS_MS = 4000;
@@ -30,7 +29,7 @@ export const SUCCESS_MS = 4000;
 const OPENED_TEXT = { desktop: 'Aberta no Claude Desktop', terminal: 'Aberta no terminal', focused: 'Terminal à frente' };
 
 /** The text of a success, by the route's `opened`. */
-export const openedText = (opened) => words(OPENED_TEXT[opened] ?? 'Aberta');
+export const openedText = (opened) => (OPENED_TEXT[opened] ?? 'Aberta');
 
 /** The write route of a session's open. */
 export const openRoute = (id) => `/api/sessions/${encodeURIComponent(id)}/open`;
@@ -42,23 +41,23 @@ export const openRoute = (id) => `/api/sessions/${encodeURIComponent(id)}/open`;
 export function describeOpenAction(open, { machine = null } = {}) {
   switch (open?.target) {
     case 'desktop':
-      return { target: 'desktop', label: words('Abrir no Claude Desktop'), icon: 'monitor', external: true, title: 'Abre a conversa no Claude Desktop', disabled: false, where: null };
+      return { target: 'desktop', label: 'Abrir no Claude Desktop', icon: 'monitor', external: true, title: 'Abre a conversa no Claude Desktop', disabled: false, where: null };
     case 'terminal':
-      return { target: 'terminal', label: words('Abrir no terminal'), icon: 'terminal', external: true, title: words('Abre o terminal padrão e roda claude --resume na pasta da sessão'), disabled: false, where: null };
+      return { target: 'terminal', label: 'Abrir no terminal', icon: 'terminal', external: true, title: 'Abre o terminal padrão e roda claude --resume na pasta da sessão', disabled: false, where: null };
     case 'terminal-live':
-      return { target: 'terminal-live', label: words('Ir para o terminal'), icon: 'square-terminal', external: false, title: 'Já roda num terminal; traz a janela à frente', disabled: false, where: null };
+      return { target: 'terminal-live', label: 'Ir para o terminal', icon: 'square-terminal', external: false, title: 'Já roda num terminal; traz a janela à frente', disabled: false, where: null };
     case 'remote': {
       const name = typeof machine === 'string' && machine ? machine : null;
       return {
         target: 'remote',
-        label: words('Abrir no terminal'),
+        label: 'Abrir no terminal',
         icon: 'terminal',
         external: false,
-        title: words(name ? `A sessão roda em ${name}` : 'A sessão roda em outra máquina'),
+        title: (name ? `A sessão roda em ${name}` : 'A sessão roda em outra máquina'),
         disabled: true,
         where: name ? `roda em ${name}` : 'roda em outra máquina',
         // The wall foot has no room for both: the button itself says where (C71).
-        smallLabel: words(name ? `Roda em ${name}` : 'Roda em outra máquina'),
+        smallLabel: (name ? `Roda em ${name}` : 'Roda em outra máquina'),
       };
     }
     default:
@@ -75,7 +74,7 @@ export function openSession(id, { write = defaultWrite } = {}) {
 export function stateOfAnswer(answer, failure = null) {
   if (failure) {
     const command = typeof failure.body?.command === 'string' && failure.body.command ? failure.body.command : null;
-    return { kind: 'fail', text: failure.message || words('Não deu para abrir a sessão.'), command };
+    return { kind: 'fail', text: failure.message || 'Não deu para abrir a sessão.', command };
   }
   return { kind: 'ok', text: openedText(answer?.opened) };
 }

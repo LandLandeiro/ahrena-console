@@ -2,15 +2,11 @@ import { el, header, icon } from '../dom.js';
 import { workBoardSub } from '../subtitles.js';
 import { errorBand } from '../states.js';
 import { queueLimit } from './work-board-queue.js';
-import { boardColumnLabel, stateLabel } from '../state-labels.js';
+import { boardColumnLabel, inProject, stateLabel } from '../state-labels.js';
 import { boardTag } from './work-board-tag.js';
-import { inProject, words } from '../words.js';
-
-/** ADR-0028: an object whose values are read through `words` when they are read, so a switch of mode changes them with no new import. */
-const live = (entries) => Object.defineProperties({}, Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, { enumerable: true, get: () => words(v) }])));
 
 /** The six columns of the work board (issue 465), for the states with no payload. The names are state-labels.js's (ADR-0028), read when drawn; the payload `label` is ignored. */
-const column = (id, criterion) => ({ id, get label() { return boardColumnLabel(id); }, get criterion() { return words(criterion); } });
+const column = (id, criterion) => ({ id, get label() { return boardColumnLabel(id); }, criterion });
 export const COLUMNS = [
   column('planning', 'Aberta, sem sessão de execução e fora da fila'),
   column('queued', 'Planejada e posta na fila; espera vaga'),
@@ -21,17 +17,17 @@ export const COLUMNS = [
 ];
 
 /** The reasons of Bloqueado in lower case, as the parent card lists them (issue 465). */
-export const BLOCKED_LABELS = live({
+export const BLOCKED_LABELS = Object.freeze({
   'needs-you': 'precisa de você',
   'review-rounds': 'mudança pedida depois de 3 rodadas',
   'ci-failed': 'CI falhou',
 });
 
 /** The four levels of WORK_LEVELS on screen (issue 466). */
-export const LEVEL_LABELS = live({ initiative: 'Iniciativa', epic: 'Épico/Milestone', item: 'Item', plan: 'Plano de execução' });
+export const LEVEL_LABELS = Object.freeze({ initiative: 'Iniciativa', epic: 'Épico/Milestone', item: 'Item', plan: 'Plano de execução' });
 
 /** The type slugs on screen (issue 465). */
-export const TYPE_LABELS = live({ story: 'História', task: 'Tarefa técnica', spike: 'Spike', bug: 'Bug', epic: 'Épico', initiative: 'Iniciativa', plan: 'Plano' });
+export const TYPE_LABELS = Object.freeze({ story: 'História', task: 'Tarefa técnica', spike: 'Spike', bug: 'Bug', epic: 'Épico', initiative: 'Iniciativa', plan: 'Plano' });
 
 /** The six filters, in the order of the bar, with the English URL param (issue 466). */
 export const FILTER_FIELDS = [
@@ -41,9 +37,9 @@ export const FILTER_FIELDS = [
   { param: 'label', label: 'Label', all: 'Todas', article: 'a label', dev: true },
   { param: 'repo', label: 'Repositório', all: 'Todos', article: 'o repositório', dev: true },
   { param: 'status', label: 'Status do Project', all: 'Todos', article: 'o Status' },
-].map((f) => Object.defineProperties({ ...f }, { label: { enumerable: true, get: () => words(f.label) }, article: { enumerable: true, get: () => words(f.article) } }));
+];
 
-/** ADR-0028: Projeto leaves out the Label and Repositório filters (`dev`); the one that is set in the address still shows as a chip to clear. */
+/** ADR-0028: Essencial leaves out the Label and Repositório filters (`dev`); the one that is set in the address still shows as a chip to clear. */
 const shownFilters = () => FILTER_FIELDS.filter((f) => !(f.dev && inProject()));
 
 /** The two filters of issue 610, before the six: the organization and the Project (`owner/number`), with the English URL param. */
@@ -58,7 +54,7 @@ export const MAX_WARNING_BANDS = 3;
 /** Where the person switches the GitHub Project: the project kanban's "Trocar de Project" (issue 465). */
 export const SWITCH_PROJECT_HREF = '/ui/project';
 
-const PATH_LABELS = live({ initiative: 'Iniciativa', epic: 'Épico' });
+const PATH_LABELS = Object.freeze({ initiative: 'Iniciativa', epic: 'Épico' });
 const REASON_ICONS = { 'needs-you': 'hand', 'review-rounds': 'repeat', 'ci-failed': 'error' };
 // ADR-0028: the kind of state-icon.js each fact draws, with its words; a session says its state with the id of state-labels.js.
 const CI = { ok: ['CI ✓', 'completed'], failed: ['CI ✕', 'error'], running: ['CI …', 'queued'] };
@@ -107,7 +103,7 @@ export function readLabel({ fetchedAt, now, reading = false }) {
 
 /** The card's type on screen; an unknown type keeps GitHub's name. */
 export function typeLabel(card) {
-  return TYPE_LABELS[card?.type] ?? card?.typeName ?? words('Issue');
+  return TYPE_LABELS[card?.type] ?? card?.typeName ?? 'Issue';
 }
 
 /** Time in the column (issue 465); in Concluído since the merge or the close: "mergeada há 2 d". */
@@ -132,7 +128,7 @@ export function chainText(card, chainMode = 'compact') {
 export function sessionText(sessions) {
   const count = sessions?.count ?? 0;
   if (count < 1) return null;
-  if (count > 1) return words(`${count} sessões`);
+  if (count > 1) return `${count} sessões`;
   const known = SESSIONS[sessions.state];
   return known ? stateLabel(known[0]) : null;
 }
@@ -416,7 +412,7 @@ function chainNode(card, chainMode) {
 function reasonNode(blocked) {
   if (!blocked) return null;
   const fromGithub = blocked.reason !== 'needs-you';
-  return el('div', { class: `wb-reason wb-reason-${blocked.reason}${fromGithub ? ' wb-gh' : ''}` }, icon(REASON_ICONS[blocked.reason] ?? 'alert'), el('span', {}, inProject() && blocked.reason === 'ci-failed' ? BLOCKED_LABELS['ci-failed'] : words(blocked.label)));
+  return el('div', { class: `wb-reason wb-reason-${blocked.reason}${fromGithub ? ' wb-gh' : ''}` }, icon(REASON_ICONS[blocked.reason] ?? 'alert'), el('span', {}, blocked.label));
 }
 
 const srOnly = (text) => el('span', { class: 'wb-sr-only' }, text);
@@ -588,12 +584,9 @@ export function parentCard(card, { primaryRepo = null, now = Date.now(), onDrill
   );
 }
 
-// ADR-0028: in Projeto the criterion is ours by column id, and the text the core sent (its Dev words) is ignored.
-const criterionOf = (c) => (inProject() ? (COLUMNS.find((k) => k.id === c.id)?.criterion ?? words(c.criterion)) : c.criterion);
-
 function countLabel(count) {
   if (count === '…') return 'carregando';
-  if (/^\d+$/.test(count)) return (inProject() ? plural(Number(count), 'item', 'itens') : plural(Number(count), 'issue', 'issues'));
+  if (/^\d+$/.test(count)) return plural(Number(count), 'issue', 'issues');
   return 'sem dado';
 }
 
@@ -668,7 +661,7 @@ export function boardColumns({
         el('span', { class: 'wb-count', 'aria-hidden': 'true' }, count),
         srOnly(`: ${countLabel(count)}`),
       ),
-      el('p', { class: 'wb-criterion' }, criterionOf(c)),
+      el('p', { class: 'wb-criterion' }, c.criterion),
       mode === 'cards' && !parents && c.id === 'queued' && queueAvailable ? queueLimit(queue) : null,
       windowNote,
       body,
@@ -755,7 +748,7 @@ export function staleBand({ fetchedAt = null, now = Date.now(), reason = null, r
   const noPauseTime = issue && reason === 'rate-limited' && !spec.paused(retryAt, now);
   const action = spec.paused?.(retryAt, now) || noPauseTime ? null : (spec.action ?? 'retry');
   const detail = noPauseTime || (issue && spec.boardOnly) ? '' : spec.detail(retryAt, now);
-  const text = [from, detail, words('As sessões e a fila continuam ao vivo.')].filter(Boolean).join(' ');
+  const text = [from, detail, 'As sessões e a fila continuam ao vivo.'].filter(Boolean).join(' ');
   let button = null;
   if (action === 'reconnect') button = el('button', { type: 'button', class: 'btn filled', 'data-action': 'reconnect', onClick: () => onReconnect?.() }, icon('github'), 'Reconectar');
   else if (action === 'retry') button = el('button', { type: 'button', class: 'btn outline', 'data-action': 'retry', 'aria-busy': busy ? 'true' : null, disabled: busy, onClick: () => onRetry?.() }, icon('refresh'), spec.actionLabel ?? 'Tentar agora');

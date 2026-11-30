@@ -6,10 +6,10 @@
 //   registry holds. Without `item`, the screen is not in the sidebar and `highlights` says which
 //   item stays lit while it is open (the session detail lights Sessions, as in A5; a merged screen lights the item
 //   that receives it, decision 0029).
-// - `item.project`: the item in the Projeto mode (#754). Without it, the mode hides the item (never its route: the screen
-//   opens by link). With it, `{ label?, section?, order? }` say what changes there: the label and the block (the Dev
-//   ones when missing) and the place inside the block (`order`, ascending; the registry order when missing). The labels
-//   of the two modes are here and nowhere else.
+// - `item.project`: the item in the Essencial mode (`project`, #754). Without it, the mode hides the item (never its route: the screen
+//   opens by link). With it, `{ section?, route?, order? }` say what changes there: the block and the route (the Dev
+//   ones when missing) and the place inside the block (`order`, ascending; the registry order when missing). Both modes
+//   read the same words (#754): the mode hides information, it renames nothing.
 // - `file`: the screen module in `ui/screens/`. Without it, the shell shows the header and the empty state.
 // - `title`, `sub` and `icon`: the header of the empty state and the window title. `sub` is always null (#766): a subtitle
 //   #766: says the state now, which only the screen knows once it has read; it writes it with `setHeaderSub` (dom.js) or keeps only its title.
@@ -21,7 +21,6 @@
 import { coreOutdated, normalizeCore } from './screens/machine-core-format.js';
 import { OWNER_AUTH } from './screens/machine-format.js';
 import { normalizeUpdate, updatingNow } from './screens/machine-update-format.js';
-import { words } from './words.js';
 
 export const SECTIONS = [
   { id: 'main', label: 'Agora' },
@@ -43,7 +42,7 @@ export const SCREENS = [
   {
     id: 'wall',
     route: '/ui/wall',
-    item: { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { label: 'Sua atenção', order: 1 } },
+    item: { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { order: 1 } },
     title: 'Mural ao vivo',
     sub: null,
     icon: 'wall',
@@ -52,7 +51,7 @@ export const SCREENS = [
   {
     id: 'sessions',
     route: '/ui/sessions',
-    item: { label: 'Sessões', icon: 'sessions', section: 'main', project: { label: 'Conversas', order: 2 } },
+    item: { label: 'Sessões', icon: 'sessions', section: 'main', project: { order: 2 } },
     title: 'Sessões',
     sub: null,
     icon: 'sessions',
@@ -155,7 +154,7 @@ export const SCREENS = [
   {
     id: 'analytics',
     route: '/ui/analytics',
-    item: { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { label: 'Custo', section: 'delivery', order: 3 } },
+    item: { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 3 } },
     title: 'Analytics',
     sub: null,
     icon: 'analytics',
@@ -294,11 +293,11 @@ export const SCREENS = [
   },
 ];
 
-/** The title of a screen in the current mode: the window title and the header of the empty state (#754, words.js). */
-export const screenTitle = (screen) => words(screen.title);
+/** The title of a screen: the window title and the header of the empty state (the same words in both modes, #754). */
+export const screenTitle = (screen) => screen.title;
 
-/** The sub of a screen in the current mode, or `null`. */
-export const screenSub = (screen) => (screen.sub ? words(screen.sub) : screen.sub);
+/** The sub of a screen, or `null`. */
+export const screenSub = (screen) => screen.sub;
 
 // ---------- The remote machines in the sidebar (issue 178) ----------
 //
@@ -379,17 +378,43 @@ export function litItem(screen, params = {}) {
 export function sidebarSections(screens = SCREENS, sections = SECTIONS, mode = 'dev') {
   const known = new Set(sections.map((s) => s.id));
   const sectionOf = (t) => (known.has(t.item.section) ? t.item.section : sections[0].id);
-  const shown = mode === 'project' ? screens.filter((t) => t.item?.project).map(inProject) : screens;
+  const shown = mode === 'project' ? screens.filter((t) => t.item?.project).map(inEssential) : screens;
   return sections
     .map((s) => ({ ...s, items: orderedFor(shown.filter((t) => t.item && sectionOf(t) === s.id), mode) }))
     .filter((s) => s.items.length);
 }
 
-// The screen as the Projeto bar draws it: the label, the block and the route of `item.project`, the Dev ones where it is silent
+// The screen as the Essencial bar draws it: the block and the route of `item.project`, the Completo ones where it is silent
 // (Decisões opens the product decisions there; the registry's routes are not changed) (#754).
-function inProject(screen) {
-  const { label = screen.item.label, section = screen.item.section, route = screen.route } = screen.item.project;
-  return { ...screen, route, item: { ...screen.item, label, section } };
+function inEssential(screen) {
+  const { section = screen.item.section, route = screen.route } = screen.item.project;
+  return { ...screen, route, item: { ...screen.item, section } };
+}
+
+/**
+ * #754: whether Essencial offers `screen`: it is in the Essencial bar (it carries `item.project`), or it lights an item that is
+ * (`highlights`, so the detail and the merged screens of an offered screen count), unless a Completo-only tab of `TAB_SETS`
+ * is the one that reaches it (Eventos, Orquestração). Derived from the two tables, never a second list. A screen that lights
+ * a machine (a function of the params) is not offered.
+ */
+export function offeredInEssential(screen, screens = SCREENS, sets = TAB_SETS) {
+  if (!screen) return false;
+  if (sets.some((set) => set.tabs.some((t) => t.mode === 'dev' && t.screens.includes(screen.id)))) return false;
+  if (screen.item?.project) return true;
+  const lit = typeof screen.highlights === 'string' ? screen.highlights : null;
+  return lit !== null && screens.some((t) => t.id === lit && Boolean(t.item?.project));
+}
+
+/**
+ * #754: where a switch of the mode takes the person, or `null` to stay: the screen open keeps its route, except when the switch is
+ * to Essencial and `pathname` is a screen it does not offer, which goes back to the Mural. A switch to Completo never navigates,
+ * and a path that is no screen stays (the shell already says "Página não encontrada").
+ */
+export function routeAfterModeSwitch(mode, pathname, screens = SCREENS, sets = TAB_SETS) {
+  if (mode !== 'project') return null;
+  const found = findScreen(pathname, screens);
+  if (!found || offeredInEssential(found.screen, screens, sets)) return null;
+  return screens.find((t) => t.id === 'wall')?.route ?? null;
 }
 
 // In Projeto, `project.order` sets the place inside a block; an item without one goes after, in registry order (#754).
@@ -436,14 +461,13 @@ export function findScreen(path, screens = SCREENS) {
 // exist (ui/screen-tabs.js draws it). Each set is named after the item that receives its screens; its first tab is that item's
 // screen. A tab names the screens it covers (`screens`, the first one gives the route; the others are the same screen with a
 // parameter and keep the tab current) and may be for one mode only (`mode`). A set or a tab that the Projeto bar names
-// differently says it in `project: { label }`, like an item of the bar, so the name does not change between the bar and the row (#754).
+// differently says it in `mode`; the labels are the same in both modes (#754).
 export const TAB_SETS = [
   {
     id: 'sessions',
     label: 'Sessões',
-    project: { label: 'Conversas' },
     tabs: [
-      { label: 'Sessões', project: { label: 'Conversas' }, screens: ['sessions'] },
+      { label: 'Sessões', screens: ['sessions'] },
       { label: 'Encerradas', screens: ['history'] },
       { label: 'Por estado', screens: ['kanban'] },
       { label: 'Eventos', screens: ['feed'], mode: 'dev' },
@@ -452,9 +476,8 @@ export const TAB_SETS = [
   {
     id: 'usage',
     label: 'Uso e custo',
-    project: { label: 'Custo' },
     tabs: [
-      { label: 'Uso', project: { label: 'Custo' }, screens: ['analytics', 'analytics-tab'] },
+      { label: 'Uso', screens: ['analytics', 'analytics-tab'] },
       { label: 'Orquestração', screens: ['workflows'], mode: 'dev' },
       { label: 'Resumo', screens: ['dashboard'] },
     ],
@@ -464,7 +487,7 @@ export const TAB_SETS = [
     label: 'Quadro do trabalho',
     tabs: [
       { label: 'Quadro', screens: ['work'] },
-      { label: 'Por status do Project', project: { label: 'Status' }, screens: ['project'] },
+      { label: 'Por status do Project', screens: ['project'] },
     ],
   },
   {
@@ -479,7 +502,7 @@ export const TAB_SETS = [
     id: 'decisions',
     label: 'Decisões',
     tabs: [
-      { label: 'Nas sessões', project: { label: 'Nas conversas' }, screens: ['decisions'] },
+      { label: 'Nas sessões', screens: ['decisions'] },
       { label: 'Técnicas', screens: ['adrs'] },
       { label: 'Produto', screens: ['pdrs'] },
     ],
@@ -501,13 +524,12 @@ export const TAB_SETS = [
 export function tabsFor(screenId, mode = 'dev', screens = SCREENS, sets = TAB_SETS) {
   const set = sets.find((s) => s.tabs.some((t) => t.screens.includes(screenId)));
   if (!set) return null;
-  const projectMode = mode === 'project';
   const tabs = [];
   for (const t of set.tabs) {
     const current = t.screens.includes(screenId);
     const route = screens.find((s) => s.id === t.screens[0])?.route;
     if (!route || (t.mode && t.mode !== mode && !current)) continue;
-    tabs.push({ label: (projectMode && t.project?.label) || t.label, route, current });
+    tabs.push({ label: t.label, route, current });
   }
-  return { label: (projectMode && set.project?.label) || set.label, tabs };
+  return { label: set.label, tabs };
 }

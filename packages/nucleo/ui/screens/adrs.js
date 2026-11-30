@@ -12,7 +12,7 @@
 import { el, header, icon } from '../dom.js';
 import { loading, error, empty } from '../states.js';
 import { NO_GITHUB } from '../repos-format.js';
-import { inProject } from '../words.js';
+import { inProject } from '../state-labels.js';
 import { ADR_FOLDERS, PDR_FOLDERS, HOW_TO_WRITE, foldersText, FORMAT_LABEL, KINDS, STATUS_FILTERS, decisionsChangeMatters, joinPt, kindOfPath, limitedBand, loadDecisionsStyle, recordRow, repoTabHref, segmented } from './adrs-common.js';
 import { connectEmptyFor, connectionChanged, isGithubNotConnected } from '../github-connect.js';
 
@@ -194,7 +194,7 @@ export async function mount(area, ctx) {
 
   function emptyAll() {
     const folders = K.kind === 'pdr' ? PDR_FOLDERS : ADR_FOLDERS;
-    const node = empty({ icon: 'folder-search', title: inProject() ? `Nenhuma ${K.label.toLowerCase()} ainda` : `Nenhuma ${K.label} nos repositórios da conta`, text: ' ' });
+    const node = empty({ icon: 'folder-search', title: inProject() ? `Nenhuma ${K.label} ainda` : `Nenhuma ${K.label} nos repositórios da conta`, text: ' ' });
     if (inProject()) return node.querySelector('p')?.remove(), node;
     node.querySelector('p')?.replaceChildren(foldersText(folders, { after: `, nos ${data.totals.reposRead} repositórios lidos` }));
     node.append(el('a', { class: 'btn outline', href: HOW_TO_WRITE, target: '_blank', rel: 'noopener noreferrer' }, icon('external'), `Como escrever uma ${K.label}`));
@@ -234,7 +234,7 @@ export async function mount(area, ctx) {
     if (!data.totals.records) return body.replaceChildren(emptyAll());
     const filtered = Boolean(filters.q || filters.status || filters.repo);
     const groups = data.groups.map((g) => group(g, filtered));
-    if (!groups.length) groups.push(empty({ icon: 'search', title: `Nenhuma ${inProject() ? K.label.toLowerCase() : K.label} com esses filtros`, text: inProject() ? 'Troque a busca ou o status.' : 'Troque a busca, o status ou o repositório.' }));
+    if (!groups.length) groups.push(empty({ icon: 'search', title: `Nenhuma ${K.label} com esses filtros`, text: inProject() ? 'Troque a busca ou o status.' : 'Troque a busca, o status ou o repositório.' }));
     body.replaceChildren(...groups, ...(inProject() ? [] : [foldersLine()]));
   }
 

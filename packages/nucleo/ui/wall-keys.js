@@ -2,7 +2,6 @@
    (the focus lands on its link, which the platform opens) and ? shows the list. They never act while the person types (a field, a
    select, a text area, an editable area, a dialog) or with Ctrl, Meta or Alt, so the search on Cmd+K and the browser keep theirs. */
 
-import { words } from './words.js';
 import { el } from './dom.js';
 import { openPopover, popoverFooter, trapFocus } from './popover.js';
 
@@ -52,7 +51,7 @@ export function shortcutsButton() {
   let handle = null;
   function toggle() {
     if (handle?.isOpen()) return handle.close();
-    const list = el('dl', { class: 'pop-context wall-keys' }, ...SHORTCUTS.flatMap((s) => [el('dt', {}, el('kbd', { class: 'wall-key' }, s.keys)), el('dd', {}, words(s.label))]));
+    const list = el('dl', { class: 'pop-context wall-keys' }, ...SHORTCUTS.flatMap((s) => [el('dt', {}, el('kbd', { class: 'wall-key' }, s.keys)), el('dd', {}, s.label)]));
     const mine = openPopover({ trigger: button, host: root, title: 'Atalhos', label: 'Atalhos do mural', kind: 'shortcuts', content: [list], footer: popoverFooter({ cancel: { label: 'Fechar', onClick: () => handle?.close() } }), onClose: () => handle === mine && (handle = null) });
     handle = mine;
     trapFocus(mine.element);

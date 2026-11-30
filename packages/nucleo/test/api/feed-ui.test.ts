@@ -402,7 +402,7 @@ describe('Feed de atividade: a tela', () => {
     try {
       assert.match(await help(), /: Trabalhando, Precisa de você \(travada até você agir\), Em pausa \(o turno acabou e nada trava\), Concluída ou Com erro\.$/);
       labels.setStateLabelMode('project');
-      assert.match(await help(), /: Trabalhando, Precisa de você \(travada até você agir\), Em pausa \(o turno acabou e nada trava\), Concluída ou Parou com erro\.$/);
+      assert.match(await help(), /: Trabalhando, Precisa de você \(travada até você agir\), Em pausa \(o turno acabou e nada trava\), Concluída ou Com erro\.$/);
     } finally {
       labels.setStateLabelMode('dev');
     }

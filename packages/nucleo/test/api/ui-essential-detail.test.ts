@@ -1,7 +1,7 @@
-// #754: the Detalhe in Projeto is the conversation of a person, not the record of a process: no line of meta (id, model, cost, branch, folder), no
+// #754: the Detalhe in Essencial is the conversation of a person, not the record of a process: no line of meta (id, model, cost, branch, folder), no
 // "Configuração em vigor", no tabs Linha do tempo and Workflow, no tokens, no model, no tool names; the header, the notice with its action, the
 // conversation, the reply box, the plan and Decisões stay. A permission asks "Ver o comando", one click away, before anything is approved.
-// Dev keeps every piece it has. Synthetic data only.
+// Completo keeps every piece it has, and both modes say the same words. Synthetic data only.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { ElementoFalso, documentoFalso, instalarDomFalso, texto } from './fake-dom.ts';
@@ -126,7 +126,7 @@ describe('#754 Detalhe in Dev keeps every piece', () => {
   });
 });
 
-describe('#754 Detalhe in Projeto', () => {
+describe('#754 Detalhe in Essencial', () => {
   test('no line of meta, no folder and no "Configuração em vigor"; the title, the state and the reason stay', async () => {
     mode('project');
     const area = await open();
@@ -136,7 +136,7 @@ describe('#754 Detalhe in Projeto', () => {
     assert.doesNotMatch(texto(top), /c3f09b52|Opus|feat\/58|motor-de-regras|Configuração em vigor|US\$/);
     assert.match(texto(top), /Migração do esquema de pedidos/);
     assert.match(texto(top), /Precisa de você/);
-    assert.match(texto(top), /Pede sua aprovação/);
+    assert.match(texto(top), /Pede permissão/);
     // #754: the card of use beside the conversation keeps what was spent and drops the model and the branch.
     const usage = one(area, '.sd-usage');
     assert.doesNotMatch(usage ? texto(usage) : '', /Opus|feat\/58|Branch|Modelo/);
@@ -149,11 +149,11 @@ describe('#754 Detalhe in Projeto', () => {
     assert.equal(all(area, '.sd-tab').filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.getAttribute('data-tab')).join(), 'conversation');
   });
 
-  test('the words: "Voltar para Conversas" and the tab list of the conversa', async () => {
+  test('the words: "Voltar para Sessões" and the tab list of the sessão, as in Completo', async () => {
     mode('project');
     const area = await open();
-    assert.equal(one(area, '.sd-back')!.getAttribute('aria-label'), 'Voltar para Conversas');
-    assert.equal(one(area, '.sd-tabs')!.getAttribute('aria-label'), 'Abas da conversa');
+    assert.equal(one(area, '.sd-back')!.getAttribute('aria-label'), 'Voltar para Sessões');
+    assert.equal(one(area, '.sd-tabs')!.getAttribute('aria-label'), 'Abas da sessão');
   });
 
   test('the notice keeps its action: the command is one click away, as "Ver o comando", and not in the text', async () => {
@@ -179,11 +179,11 @@ describe('#754 Detalhe in Projeto', () => {
     assert.equal(group.getAttribute('aria-expanded'), 'false');
   });
 
-  test('a permission in the conversation shows "Pede sua aprovação" and "Ver o comando", closed, before the command', async () => {
+  test('a permission in the conversation shows "Pede permissão" and "Ver o comando", closed, before the command', async () => {
     mode('project');
     const area = await open();
     const ask = one(area, '.sd-asks')!;
-    assert.match(texto(ask), /Pede sua aprovação/);
+    assert.match(texto(ask), /Pede permissão/);
     const see = one(ask, '.sd-tool-head')!;
     assert.match(texto(see), /Ver o comando/);
     assert.doesNotMatch(texto(see), /Bash/);
@@ -193,15 +193,15 @@ describe('#754 Detalhe in Projeto', () => {
     assert.match(texto(one(ask, '.sd-tool-body')!), /npm run migrate/);
   });
 
-  test('the reply box: no /compact, /clear or Remote control, one destination, and "conversa" in the words', async () => {
+  test('the reply box: no /compact, /clear or Remote control, one destination, and the words of Completo', async () => {
     mode('project');
     const area = await open();
     const box = one(area, '.sm-compose')!;
     await until(() => texto(one(box, '.sm-dest')!) !== '', 'the destination');
     assert.equal(all(box, '.sm-cmd').length, 0);
     assert.equal(texto(one(box, '.sm-dest')!), 'Para Migração do esquema de pedidos');
-    assert.match(one(box, 'textarea')!.getAttribute('placeholder')!, /^Escreva para a conversa…/);
-    assert.doesNotMatch(texto(box), /[Ss]ess(ão|ões)|Remote|\/compact/);
+    assert.match(one(box, 'textarea')!.getAttribute('placeholder')!, /^Escreva para a sessão…/);
+    assert.doesNotMatch(texto(box), /Remote|\/compact/);
     assert.ok(all(box, '.sm-send').length === 1);
   });
 

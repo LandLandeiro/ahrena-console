@@ -198,10 +198,10 @@ describe('Sessões: the table in the new language (issue 759)', () => {
     }
   });
 
-  test('the state words follow the mode: Projeto says its own', async () => {
+  test('the state words are the same in Essencial', async () => {
     const { area, done } = await draw(list, 'project');
     try {
-      assert.equal(texto(one(all(area, 'tr.session-row')[0]!, 'td.st .state-tag-label')), 'Esperando sua resposta');
+      assert.equal(texto(one(all(area, 'tr.session-row')[0]!, 'td.st .state-tag-label')), 'Pergunta');
     } finally {
       labels.setStateLabelMode('dev');
       done();

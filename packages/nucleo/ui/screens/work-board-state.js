@@ -1,5 +1,5 @@
 import { CONNECTIONS_UI, githubHttpsUrl } from '../github-connect.js';
-import { inProject } from '../words.js';
+import { inProject } from '../state-labels.js';
 import { FILTER_FIELDS, ORIGIN_FIELDS, ancestorValue, originSummary, staleOrganizations } from './work-board-parts.js';
 
 /** The route of the work board (issue 465). */

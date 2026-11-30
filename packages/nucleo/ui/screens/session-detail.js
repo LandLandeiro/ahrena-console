@@ -17,9 +17,8 @@ import { createComposeBox } from './session-message.js';
 import { messageBody } from './chat-text.js';
 import { downNotice, downText, isMachineUnreachable, LOCAL, LOCAL_LABEL, machineFromQuery, normalizeMachines, readAgeText, REMOTE_REREAD_MS, routeWithMachine, touchesRemotes, withQuery } from '../machine-filter.js';
 import { attentionOf, isBlocked, isIdle, isYourTurn, reasonLabel, attentionDot } from '../attention.js';
-import { kindLabel, needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
+import { inProject, kindLabel, needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
 import { stateIcon, stateOfSession, stateTag } from '../state-icon.js';
-import { inProject, words } from '../words.js';
 
 // ---------- Formatos ----------
 
@@ -99,7 +98,7 @@ export function idleNote(attention, since, now = Date.now()) {
     first_prompt: when ? `aberta no prompt há ${when}, sem o primeiro pedido` : 'aberta no prompt, sem o primeiro pedido',
   }[attentionOf(attention)?.reason ?? ''];
   if (isYourTurn(attention)) return `${reasonLabel(attention)} · ${what}.`;
-  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. ${words('Nada trava a sessão.')}`;
+  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. Nada trava a sessão.`;
 }
 
 /** Texto com `código` entre crases: cada pedaço vira nó de texto ou `<code>`, nunca HTML. */
@@ -189,12 +188,12 @@ export function remoteDetailContext(ctx, base, machineId, { onRead = () => {}, o
           throw quiet;
         }
         const t = m.held ? downText(m) : null;
-        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. ${words('As sessões de lá voltam quando ela responder.')}`);
+        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. As sessões de lá voltam quando ela responder.`);
         Object.assign(told, { status: e.status, body: e.body });
         throw told;
       }
     },
-    write: () => Promise.reject(Object.assign(new Error(words(REMOTE_READ_ONLY)), { name: 'WriteError', status: 0 })),
+    write: () => Promise.reject(Object.assign(new Error(REMOTE_READ_ONLY), { name: 'WriteError', status: 0 })),
   };
 }
 
@@ -237,9 +236,9 @@ export async function mount(area, ctx) {
     });
   }
   const top = el('div', { class: 'sd-top' });
-  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': words('Abas da sessão') });
+  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': 'Abas da sessão' });
   const body = el('div', { class: 'sd-body', role: 'tabpanel' });
-  area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
+  area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
 
   let headData = null;
   /* #759: The plan the Agentes read already gives (`/agents`, `tasks`): the header says "2 de 5" and the Conversa draws the plan beside it. */
@@ -319,7 +318,7 @@ export async function mount(area, ctx) {
       if (!headData) {
         area.replaceChildren(
           e.status === 404
-            ? empty({ title: words('Sessão não encontrada'), text: words(`O núcleo não conhece a sessão ${id}.`), action: { label: words('Voltar para Sessões'), icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
+            ? empty({ title: 'Sessão não encontrada', text: `O núcleo não conhece a sessão ${id}.`, action: { label: 'Voltar para Sessões', icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
             : error({ text: e.message, retry: () => first() }),
         );
       } else {
@@ -333,7 +332,7 @@ export async function mount(area, ctx) {
   // #765: until the head answers, the header is what the list knew (title, state, reason) and the body says it is loading.
   function paintSeed() {
     const seed = headData ? null : seedOf(id);
-    if (!seed) return area.replaceChildren(loading({ label: words('Carregando a sessão'), pending: true }));
+    if (!seed) return area.replaceChildren(loading({ label: 'Carregando a sessão', pending: true }));
     top.replaceChildren(backLink(), el('div', { class: 'sd-head-row' }, el('div', { class: 'sd-meta' }, statusPill(seed.status, seed.attention))), el('h1', {}, seed.title));
     body.replaceChildren(loading({ label: 'Carregando', blocks: 2 }));
     area.replaceChildren(noticeSlot, top, body);
@@ -400,7 +399,7 @@ export async function mount(area, ctx) {
 // ---------- Topo (A5) ----------
 
 function backLink() {
-  return el('a', { class: 'sd-back', href: '/ui/sessions', title: words('Voltar para Sessões'), 'aria-label': words('Voltar para Sessões') }, icon('back'), el('span', {}, words('Sessões')));
+  return el('a', { class: 'sd-back', href: '/ui/sessions', title: 'Voltar para Sessões', 'aria-label': 'Voltar para Sessões' }, icon('back'), el('span', {}, 'Sessões'));
 }
 
 /** #759: "às 15:31" today, "em 18/10, 09:10" another day. */

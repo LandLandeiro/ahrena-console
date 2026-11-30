@@ -5,12 +5,11 @@
 // renderizador seguro da aba Instruções (agent-instructions-markdown.js), sem HTML.
 
 import { el, icon } from '../dom.js';
-import { words } from '../words.js';
 
 /** Os dois tipos, com o que muda entre as telas deles: rótulo, ícone e rotas. */
 export const KINDS = {
-  adr: { kind: 'adr', get label() { return words('ADR'); }, get plural() { return words('ADRs'); }, icon: 'scroll-text', ui: '/ui/adrs', api: '/api/adrs', what: 'arquitetura' },
-  pdr: { kind: 'pdr', get label() { return words('PDR'); }, get plural() { return words('PDRs'); }, icon: 'lightbulb', ui: '/ui/pdrs', api: '/api/pdrs', what: 'produto' },
+  adr: { kind: 'adr', label: 'ADR', plural: 'ADRs', icon: 'scroll-text', ui: '/ui/adrs', api: '/api/adrs', what: 'arquitetura' },
+  pdr: { kind: 'pdr', label: 'PDR', plural: 'PDRs', icon: 'lightbulb', ui: '/ui/pdrs', api: '/api/pdrs', what: 'produto' },
 };
 
 /** O tipo da tela, pelo caminho (`/ui/pdrs…` é PDR; o resto, ADR). */

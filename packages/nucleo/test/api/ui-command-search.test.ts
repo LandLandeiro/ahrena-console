@@ -383,7 +383,7 @@ describe('#755: the results, in two groups, filtered on the client', () => {
     chord();
     await flush();
     await type('pede');
-    assert.ok(words(options()[0]!).includes('Pede sua aprovação'), 'the words follow the mode');
+    assert.ok(words(options()[0]!).includes('Pede permissão'), 'Essencial reads the same words');
   });
 
   test('Telas: the items of the bar, by label, open their route', async () => {
@@ -551,7 +551,7 @@ describe('#755: the keyboard', () => {
 });
 
 describe('#755: Projeto finds the screens the bar hides, and says so', () => {
-  test('in Dev the screen of the Dev bar has no tag, and in Projeto the Projeto labels are the ones searched', async () => {
+  test('in Completo the screen of the Completo bar has no tag, and in Essencial the labels are the same', async () => {
     instance = make();
     chord();
     await flush();
@@ -563,9 +563,9 @@ describe('#755: Projeto finds the screens the bar hides, and says so', () => {
     setAppMode('project', { root: new ElementoFalso('html'), storage: MODE_STORE, persist: false });
     chord();
     await flush();
-    await type('sua atenção');
+    await type('mural');
     const mural = options().find((r) => r.getAttribute('href') === '/ui/wall')!;
-    assert.match(words(mural), /Sua atenção/, 'the bar of Projeto calls the Mural "Sua atenção"');
+    assert.match(words(mural), /Mural ao vivo/, 'the bar of Essencial calls the Mural what Completo does');
     assert.equal(mural.querySelector('.cs-tag'), null);
   });
 
