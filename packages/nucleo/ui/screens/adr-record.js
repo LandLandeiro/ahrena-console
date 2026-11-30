@@ -13,6 +13,7 @@
 // - "Markdown" mostra o arquivo como está, pelo renderizador seguro (sem HTML embutido).
 
 import { el, icon } from '../dom.js';
+import { inProject } from '../state-labels.js';
 import { loading, error, empty } from '../states.js';
 import { blobUrl, renderMarkdown } from './agent-instructions-markdown.js';
 import { FORMAT_LABEL, KIND_REASON, KINDS, STATUS_LABEL, chainList, dateBr, decisionsChangeMatters, kindOfPath, linkLabel, loadDecisionsStyle, recordHref, recordNumber, repoTabHref, segmented, statusPill } from './adrs-common.js';
@@ -85,11 +86,11 @@ export async function mount(area, ctx) {
       draw();
     });
     const chips = [
-      el('a', { class: 'adr-chip mono', href: repoTabHref(r.repo, r.kind) }, icon('repos'), r.repo),
+      inProject() ? null : el('a', { class: 'adr-chip mono', href: repoTabHref(r.repo, r.kind) }, icon('repos'), r.repo),
       el('span', { class: 'adr-chip mono', title: r.dateRaw ?? '' }, icon('calendar'), dateBr(r.date) ?? 'sem data'),
-      el('span', { class: 'adr-chip mono adr-trunc', title: r.path }, icon('file-text'), r.path),
-      el('span', { class: 'adr-chip' }, FORMAT_LABEL[r.format] ?? r.format),
-      el('span', { class: 'adr-chip', title: 'De onde veio o tipo ADR ou PDR' }, KIND_REASON[r.kindReason] ?? r.kindReason),
+      inProject() ? null : el('span', { class: 'adr-chip mono adr-trunc', title: r.path }, icon('file-text'), r.path),
+      inProject() ? null : el('span', { class: 'adr-chip' }, FORMAT_LABEL[r.format] ?? r.format),
+      inProject() ? null : el('span', { class: 'adr-chip', title: 'De onde veio o tipo ADR ou PDR' }, KIND_REASON[r.kindReason] ?? r.kindReason),
     ];
     return el(
       'header',
@@ -252,7 +253,7 @@ export async function mount(area, ctx) {
   });
   ctx.onRestart(() => read());
 
-  root.replaceChildren(loading());
+  root.replaceChildren(loading({ pending: true }));
   const n = ++request;
   try {
     data = await ctx.read(route);

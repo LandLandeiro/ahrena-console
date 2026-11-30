@@ -13,7 +13,7 @@
 // - The whole response holds for `cacheMs`: a burst of changes does not redo the math on every request.
 //
 // #245: the session numbers split `blocked` ("Precisam de você", the errors included) from `idle`
-// ("Ociosas"), each active-agent card and each waiting activity row carries `attention` (src/api/attention.ts).
+// ("Em pausa"), each active-agent card and each waiting activity row carries `attention` (src/api/attention.ts).
 // The "precisam de você" inbox itself is `GET /api/attention`: its items carry the same `attention`, and
 // its `blocked` and `idle` counts are the inbox's and the neutral row's.
 //
@@ -43,9 +43,9 @@ export interface NumerosDoDashboard {
     active: number;
     waiting: number;
     withError: number;
-    /** #245: as vivas que precisam de você (`attention.level` `blocked`, as de erro incluídas). */
+    /** #245, #761: as vivas que precisam de você (`attention.level` `blocked`, as de erro e a "Sua vez" incluídas). */
     blocked: number;
-    /** #245: as vivas ociosas (`attention.level` `idle`). */
+    /** #245: as vivas ociosas (`attention.level` `idle`: Esc, sessão nova no prompt). */
     idle: number;
   };
   /** Agentes principais trabalhando, e em quantas sessões. */

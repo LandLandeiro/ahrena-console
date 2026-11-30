@@ -19,6 +19,7 @@
 // the cursor, never sent by itself. `GET /api/transcription` says whether the core can transcribe.
 
 import { el, icon } from '../dom.js';
+import { inProject } from '../state-labels.js';
 import { MAX_SECONDS, BARS, clock, createRecordingBar, dictationSupported, microphoneError, secondsText, startRecording } from './session-voice.js';
 
 const TRANSCRIPTION_TIMEOUT_MS = 330_000;
@@ -58,7 +59,7 @@ export function orderStatus(order) {
     case 'queued':
       return { kind: 'busy', icon: 'wall-loader', title: `Pedindo ${label} à sessão…`, text: 'A ordem espera o mod do painel, que roda dentro da sessão, buscá-la.' };
     case 'running':
-      return { kind: 'busy', icon: 'wall-loader', title: `Rodando ${label}…`, text: 'O comando roda quando a sessão estiver ociosa.' };
+      return { kind: 'busy', icon: 'wall-loader', title: `Rodando ${label}…`, text: 'O comando roda quando a sessão estiver em pausa.' };
     case 'done':
       return { kind: 'ok', icon: 'check-circle-2', title: order.kind === 'remote-control' ? 'Remote Control ligado.' : `${label} rodou.`, text: 'O resultado aparece na conversa da sessão.' };
     case 'failed':
@@ -95,7 +96,7 @@ export function entrypointLabel(entrypoint) {
 }
 
 /** "no Claude Desktop", "no terminal": where a permission is answered. */
-function whereToAnswer(entrypoint) {
+export function whereToAnswer(entrypoint) {
   return entrypoint === 'claude-desktop' ? 'no Claude Desktop' : entrypoint === 'cli' ? 'no terminal' : 'na sessão';
 }
 
@@ -322,7 +323,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
     'p',
     { class: 'sm-note' },
     icon('info'),
-    el('span', {}, 'Chega à sessão como mensagem ', el('b', {}, 'de outra sessão'), ': não aprova permissão, não roda comando e não muda configuração.'),
+    el('span', {}, `Chega à sessão como mensagem `, el('b', {}, 'de outra sessão'), ': não aprova permissão, não roda comando e não muda configuração.'),
   );
   const foot = el('div', { class: 'sm-foot' }, note, actions);
   const recbar = createRecordingBar();
@@ -507,8 +508,8 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
     const button = (kind, className, title, ...children) =>
       el('button', { type: 'button', class: className, disabled: off, title, 'aria-busy': order?.kind === kind && orderOpen() ? 'true' : null, onClick: () => runOrder(kind) }, ...children);
     return [
-      button('compact', 'sm-cmd mono', 'Compacta a conversa; roda quando a sessão estiver ociosa', '/compact'),
-      button('clear', 'sm-cmd mono', 'Limpa a conversa; roda quando a sessão estiver ociosa', '/clear'),
+      button('compact', 'sm-cmd mono', 'Compacta a conversa; roda quando a sessão estiver em pausa', '/compact'),
+      button('clear', 'sm-cmd mono', 'Limpa a conversa; roda quando a sessão estiver em pausa', '/clear'),
       remoteControl ? null : button('remote-control', 'sm-cmd', 'Liga o Remote Control desta sessão', icon('live'), 'Remote control'),
     ];
   }
@@ -522,7 +523,7 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
   function sendButton(label = 'Enviar', { busy = false, iconName = 'your-turn', enabled = sendable() } = {}) {
     return el(
       'button',
-      { type: 'button', class: 'btn filled sm-send', disabled: !enabled, 'aria-busy': busy ? 'true' : null, onClick: () => send() },
+      { type: 'button', class: 'btn primary sm-send', disabled: !enabled, 'aria-busy': busy ? 'true' : null, onClick: () => send() },
       icon(iconName),
       label,
       label === 'Enviar' ? el('span', { class: 'sm-kbd mono' }, kbd) : null,
@@ -541,6 +542,8 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
       : a.configDir
         ? el('span', { class: 'sm-account mono', title: 'Pasta de configuração do processo vivo' }, a.configDir)
         : null;
+    // #754: Projeto names only who it writes to; the place, the account and the process are the machinery.
+    if (inProject()) return [el('span', { class: 'sm-to' }, 'Para '), el('b', { class: 'sm-title' }, s?.title ?? sessionId)];
     return [
       el('span', { class: 'sm-to' }, 'Para'),
       el('b', { class: 'sm-title' }, s?.title ?? sessionId),
@@ -631,9 +634,9 @@ export function createComposeBox(ctx, sessionId, { head = () => null, openContro
     if (voiceState === 'recording') {
       actions.replaceChildren(
         el('button', { type: 'button', class: 'btn outline sm-cancel', onClick: () => cancelDictation() }, icon('x'), 'Cancelar'),
-        el('button', { type: 'button', class: 'btn filled sm-stop', onClick: () => void finishDictation() }, icon('stop'), 'Parar e transcrever'),
+        el('button', { type: 'button', class: 'btn primary sm-stop', onClick: () => void finishDictation() }, icon('stop'), 'Parar e transcrever'),
       );
-    } else actions.replaceChildren(...commandButtons(a.remoteControl).filter(Boolean), micButton(), ...send);
+    } else actions.replaceChildren(...(inProject() ? [] : commandButtons(a.remoteControl).filter(Boolean)), micButton(), ...send);
     if (wantFocus && !textarea.disabled) {
       wantFocus = false;
       textarea.focus();
