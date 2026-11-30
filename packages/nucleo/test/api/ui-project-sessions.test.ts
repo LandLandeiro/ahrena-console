@@ -53,6 +53,7 @@ const list = (items: unknown[], machines: unknown[] = [local]) => ({ registered:
 async function open(body: unknown) {
   const link = new ElementoFalso('link');
   link.setAttribute('data-screen', 'sessions');
+  // The fake DOM link has no `loaded`, and the screen awaits it (#754).
   (link as unknown as { loaded: Promise<void> }).loaded = Promise.resolve();
   documentoFalso.head.append(link);
   const leave = new AbortController();

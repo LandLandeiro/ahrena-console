@@ -4,7 +4,7 @@
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex], [role="tab"]';
 
-/** What names a control across a redraw: its tag and the first of data-key, id, aria-label and name, else its own text. */
+/** #754: What names a control across a redraw: its tag and the first of data-key, id, aria-label and name, else its own text. */
 function signature(node) {
   const tag = String(node.tagName ?? '').toLowerCase();
   const named = node.getAttribute?.('data-key') ?? node.getAttribute?.('id') ?? node.getAttribute?.('aria-label') ?? node.getAttribute?.('name');

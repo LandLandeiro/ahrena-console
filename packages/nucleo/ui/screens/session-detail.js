@@ -141,7 +141,7 @@ const TABS_LIST = [
 
 // #754, ADR-0028: Projeto hides the tabs that read as the record of a process: Linha do tempo and Workflow.
 const PROJECT_HIDDEN_TABS = new Set(['timeline', 'workflow']);
-/** The tabs of the current mode, in the order of the bar. */
+/** #754: The tabs of the current mode, in the order of the bar. */
 const tabsNow = () => TABS_LIST.filter((a) => !(inProject() && PROJECT_HIDDEN_TABS.has(a.id)));
 
 let cssLoaded = false;
@@ -410,7 +410,7 @@ export function bandTitle(session) {
 function projectBand(c) {
   const f = c.session.banner;
   const text = c.command ? f.text.replace(c.command, '').replace(/\s+/g, ' ').trim() : f.text;
-  // The command enters the DOM only when asked for, so it is not in the text of the notice before the click.
+  // #754: The command enters the DOM only when asked for, so it is not in the text of the notice before the click.
   const slot = el('span', {});
   const see = el('button', { type: 'button', class: 'sd-see', 'aria-expanded': 'false' }, 'Ver o comando');
   see.addEventListener('click', () => {

@@ -39,11 +39,11 @@ export const PROJECT_PHRASES = Object.freeze({
   'Status do Project': 'Status',
 });
 
-// "Sessão" and "Sessões" are feminine, like "Conversa" and "Conversas": the article and the adjective need no change.
-// The tooltips that name a technical thing; they are kept apart from the table so its voice rules (short, no dash) hold for the labels.
+// #754: "Sessão" and "Sessões" are feminine, like "Conversa" and "Conversas": the article and the adjective need no change.
+// #754: The tooltips that name a technical thing; they are kept apart from the table so its voice rules (short, no dash) hold for the labels.
 const PROJECT_TITLES = Object.freeze({
   'Abre o terminal padrão e roda claude --resume na pasta da sessão': 'Abre a conversa no terminal padrão',
-  // The criteria of the board columns, which say what puts a card there.
+  // #754: The criteria of the board columns, which say what puts a card there.
   'PR aberto esperando o Argos': 'Em revisão, esperando o Argos',
   'Precisa de você, 3 rodadas ou CI falhou': 'Precisa de você, 3 revisões ou a verificação falhou',
   'PR mergeado ou issue fechada': 'Aceito ou item fechado',
@@ -51,7 +51,7 @@ const PROJECT_TITLES = Object.freeze({
 
 const SESSION = /(?<!\p{L})([Ss])ess(ão|ões)(?!\p{L})/gu;
 const WHERE_RUNS = /^Roda em (.+)$/u;
-// "Planejar / Executar" is "Planejar / Começar": a text that starts with the verb keeps the rest.
+// #754: "Planejar / Executar" is "Planejar / Começar": a text that starts with the verb keeps the rest.
 const RUN_VERB = /^Executar(?!\p{L})/u;
 const DESKTOP_OR_TERMINAL = /(?<!\p{L})no (Claude Desktop|terminal)(?!\p{L})/u;
 
