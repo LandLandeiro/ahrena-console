@@ -1,4 +1,5 @@
 import { CONNECTIONS_UI, githubHttpsUrl } from '../github-connect.js';
+import { inProject } from '../state-labels.js';
 import { FILTER_FIELDS, ORIGIN_FIELDS, ancestorValue, originSummary, staleOrganizations } from './work-board-parts.js';
 
 /** The route of the work board (issue 465). */
@@ -32,7 +33,9 @@ const noCards = (data) => (data.columns ?? []).every((c) => !(c.cards ?? []).len
 
 function readSearch(search) {
   const query = new URLSearchParams(search ?? '');
-  const filters = { level: clean(query.get('level')) ?? DEFAULT_LEVEL };
+  // ADR-0028: a plan level in the link falls back to Item in Projeto, which does not offer it.
+  const asked = clean(query.get('level')) ?? DEFAULT_LEVEL;
+  const filters = { level: asked === 'plan' && inProject() ? DEFAULT_LEVEL : asked };
   for (const p of FILTER_PARAMS) {
     const value = clean(query.get(p));
     filters[p] = wellFormed(p, value) ? value : null;

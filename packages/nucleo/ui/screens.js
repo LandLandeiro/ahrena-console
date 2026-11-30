@@ -1,71 +1,77 @@
 // The screen registry: the route, the sidebar item and the file of each screen (see README.md).
 //
 // - `route`: the path in the browser; `:id` matches one segment.
-// - `item`: the sidebar item, `{ label, icon, section }`. `section` is the id of a `SECTIONS` entry
+// - `item`: the sidebar item, `{ label, icon, section, project? }`. `section` is the id of a `SECTIONS` entry
 //   and says which block of the sidebar the item goes in; inside the block, the order of this
 //   registry holds. Without `item`, the screen is not in the sidebar and `highlights` says which
-//   item stays lit while it is open (the session detail lights Sessions, as in A5).
+//   item stays lit while it is open (the session detail lights Sessions, as in A5; a merged screen lights the item
+//   that receives it, decision 0029).
+// - `item.project`: the item in the Essencial mode (`project`, #754). Without it, the mode hides the item (never its route: the screen
+//   opens by link). With it, `{ section?, route?, order? }` say what changes there: the block and the route (the Completo
+//   ones when missing) and the place inside the block (`order`, ascending; the registry order when missing). Both modes
+//   read the same words (#754): the mode hides information, it renames nothing.
 // - `file`: the screen module in `ui/screens/`. Without it, the shell shows the header and the empty state.
-// - `title`, `sub` and `icon`: the header of the empty state and the window title.
+// - `title`, `sub` and `icon`: the header of the empty state and the window title. `sub` is always null (#766): a subtitle
+//   #766: says the state now, which only the screen knows once it has read; it writes it with `setHeaderSub` (dom.js) or keeps only its title.
 
-// The sidebar blocks: the everyday screens (no title), then Delivery, Decisions, Machines and
-// Control. A block without items does not show. Decisions holds the session decisions ("Das sessões")
-// and the architecture (ADR) and product (PDR) records of the repositories (issue 174).
+// The sidebar blocks (decision 0029): the everyday screens ("Agora", ADR-0028), Delivery, Machines and the foot, which
+// has Configuração and no title. A block without items does not show. The merged screens (Histórico, Kanban, Feed,
+// Workflows, the project Kanban, Dev Console, ADR, PDR, Conexões) have no item: they light the one that receives them
+// and carry a row of tabs (`TAB_SETS`, below).
 import { coreOutdated, normalizeCore } from './screens/machine-core-format.js';
 import { OWNER_AUTH } from './screens/machine-format.js';
 import { normalizeUpdate, updatingNow } from './screens/machine-update-format.js';
 
 export const SECTIONS = [
-  { id: 'main', label: null },
+  { id: 'main', label: 'Agora' },
   { id: 'delivery', label: 'Entrega' },
-  { id: 'decisions', label: 'Decisões' },
   { id: 'machines', label: 'Máquinas' },
-  { id: 'control', label: 'Controle' },
+  { id: 'foot', label: null },
 ];
 
 export const SCREENS = [
   {
     id: 'dashboard',
     route: '/ui',
-    item: { label: 'Dashboard', icon: 'dashboard', section: 'main' },
+    highlights: 'analytics',
     title: 'Dashboard',
-    sub: 'O agora das suas sessões',
+    sub: null,
     icon: 'dashboard',
     file: '/ui/screens/dashboard.js',
   },
   {
     id: 'wall',
     route: '/ui/wall',
-    item: { label: 'Mural ao vivo', icon: 'wall', section: 'main' },
+    item: { label: 'Mural ao vivo', icon: 'wall', section: 'main', project: { order: 1 } },
     title: 'Mural ao vivo',
-    sub: 'Um card por sessão aberta nesta máquina',
+    sub: null,
     icon: 'wall',
     file: '/ui/screens/wall.js', // #34
   },
   {
     id: 'sessions',
     route: '/ui/sessions',
-    item: { label: 'Sessões', icon: 'sessions', section: 'main' },
+    item: { label: 'Sessões', icon: 'sessions', section: 'main', project: { order: 2 } },
     title: 'Sessões',
-    sub: 'As sessões registradas nesta máquina',
+    sub: null,
     icon: 'sessions',
     file: '/ui/screens/sessions.js', // #28
   },
   {
     id: 'feed',
     route: '/ui/feed',
-    item: { label: 'Feed de atividade', icon: 'activity', section: 'main' },
+    highlights: 'sessions',
     title: 'Feed de atividade',
-    sub: 'Todos os eventos das sessões, ao vivo',
+    sub: null,
     icon: 'activity',
     file: '/ui/screens/feed.js', // #94
   },
   {
     id: 'kanban',
     route: '/ui/kanban',
-    item: { label: 'Kanban', icon: 'kanban', section: 'main' },
+    highlights: 'sessions',
     title: 'Kanban',
-    sub: 'As sessões por status, só leitura',
+    sub: null,
     icon: 'kanban',
     file: '/ui/screens/kanban.js', // #31
   },
@@ -90,11 +96,20 @@ export const SCREENS = [
     file: '/ui/screens/agent-view.js',
   },
   {
+    id: 'work',
+    route: '/ui/work',
+    item: { label: 'Quadro do trabalho', icon: 'columns-3', section: 'delivery', project: { order: 1 } },
+    title: 'Quadro do trabalho',
+    sub: null,
+    icon: 'columns-3',
+    file: '/ui/screens/work-board.js',
+  },
+  {
     id: 'repos',
     route: '/ui/repos',
-    item: { label: 'Repositórios', icon: 'repos', section: 'delivery' },
+    item: { label: 'Repositórios', icon: 'repos', section: 'delivery', project: { order: 2 } },
     title: 'Repositórios',
-    sub: 'Organizações e repositórios da sua conta do GitHub',
+    sub: null,
     icon: 'repos',
     file: '/ui/screens/repos.js', // C22
   },
@@ -121,36 +136,27 @@ export const SCREENS = [
   {
     id: 'project',
     route: '/ui/project',
-    item: { label: 'Kanban do projeto', icon: 'github', section: 'delivery' },
+    highlights: 'work',
     title: 'Kanban do projeto',
-    sub: 'O GitHub Project por Status',
+    sub: null,
     icon: 'github',
     file: '/ui/screens/project.js', // #80 (C11)
   },
   {
-    id: 'work',
-    route: '/ui/work',
-    item: { label: 'Quadro do trabalho', icon: 'columns-3', section: 'delivery' },
-    title: 'Quadro do trabalho',
-    sub: 'As issues de um GitHub Project pelo ciclo do agente',
-    icon: 'columns-3',
-    file: '/ui/screens/work-board.js',
-  },
-  {
     id: 'dev-console',
     route: '/ui/dev-console',
-    item: { label: 'Dev Console', icon: 'gauge', section: 'delivery' },
+    highlights: 'repos',
     title: 'Dev Console',
-    sub: 'PRs, issues e sessões dos repositórios do contexto',
+    sub: null,
     icon: 'gauge',
     file: '/ui/screens/dev-console.js', // C27, issue 179
   },
   {
     id: 'analytics',
     route: '/ui/analytics',
-    item: { label: 'Analytics', icon: 'analytics', section: 'main' },
+    item: { label: 'Uso e custo', icon: 'analytics', section: 'main', project: { section: 'delivery', order: 4 } },
     title: 'Analytics',
-    sub: 'Uso, custo e produtividade das sessões',
+    sub: null,
     icon: 'analytics',
     file: '/ui/screens/analytics.js', // #95 and #32
   },
@@ -167,27 +173,27 @@ export const SCREENS = [
   {
     id: 'workflows',
     route: '/ui/workflows',
-    item: { label: 'Workflows', icon: 'workflows', section: 'main' },
+    highlights: 'analytics',
     title: 'Workflows',
-    sub: 'Como os agentes se orquestram: delegação, rodadas de review e resultado',
+    sub: null,
     icon: 'workflows',
     file: '/ui/screens/workflows.js', // #96
   },
   {
     id: 'history',
     route: '/ui/history',
-    item: { label: 'Histórico', icon: 'history', section: 'main' },
+    highlights: 'sessions',
     title: 'Histórico',
-    sub: 'Sessões encerradas, por dia',
+    sub: null,
     icon: 'history',
     file: '/ui/screens/history.js', // #33
   },
   {
     id: 'decisions',
     route: '/ui/decisions',
-    item: { label: 'Das sessões', icon: 'decision', section: 'decisions' },
+    item: { label: 'Decisões', icon: 'decision', section: 'delivery', project: { order: 3, route: '/ui/pdrs' } },
     title: 'Decisões',
-    sub: 'O que você e os agentes decidiram, em todas as sessões',
+    sub: null,
     icon: 'decision',
     file: '/ui/screens/decisions.js', // issue 103
   },
@@ -195,9 +201,9 @@ export const SCREENS = [
     // As decisões de arquitetura dos repositórios da conta (C28, issue 174).
     id: 'adrs',
     route: '/ui/adrs',
-    item: { label: 'ADR', icon: 'scroll-text', section: 'decisions' },
+    highlights: 'decisions',
     title: 'ADR',
-    sub: 'Decisões de arquitetura dos repositórios da sua conta',
+    sub: null,
     icon: 'scroll-text',
     file: '/ui/screens/adrs.js',
   },
@@ -205,9 +211,9 @@ export const SCREENS = [
     // As decisões de produto (C38): a mesma tela, com outro rótulo.
     id: 'pdrs',
     route: '/ui/pdrs',
-    item: { label: 'PDR', icon: 'lightbulb', section: 'decisions' },
+    highlights: 'decisions',
     title: 'PDR',
-    sub: 'Decisões de produto dos repositórios da sua conta',
+    sub: null,
     icon: 'lightbulb',
     file: '/ui/screens/adrs.js',
   },
@@ -217,7 +223,7 @@ export const SCREENS = [
     route: '/ui/adrs/:owner/:repo/:id',
     // O id é o nome do arquivo: acento e espaço valem (`0004-decisão de fila`).
     params: { id: 'record' },
-    highlights: 'adrs',
+    highlights: 'decisions',
     title: 'ADR',
     sub: null,
     icon: 'scroll-text',
@@ -227,7 +233,7 @@ export const SCREENS = [
     id: 'pdr',
     route: '/ui/pdrs/:owner/:repo/:id',
     params: { id: 'record' },
-    highlights: 'pdrs',
+    highlights: 'decisions',
     title: 'PDR',
     sub: null,
     icon: 'lightbulb',
@@ -239,7 +245,7 @@ export const SCREENS = [
     route: '/ui/machines/local',
     item: { label: 'Esta máquina', icon: 'monitor', section: 'machines' },
     title: 'Esta máquina',
-    sub: 'A telemetria medida pelo núcleo daqui',
+    sub: null,
     icon: 'monitor',
     file: '/ui/screens/machine.js',
   },
@@ -254,14 +260,14 @@ export const SCREENS = [
     icon: 'server',
     file: '/ui/screens/machine.js',
   },
-  { id: 'agent-config', route: '/ui/agent-config', item: { label: 'Agent Config', icon: 'bot', section: 'control' }, title: 'Agent Config', sub: 'Seu Claude Code: skills, subagentes, comandos, MCP, hooks e memória', icon: 'bot', file: '/ui/screens/agent-config.js' }, // #63
+  { id: 'agent-config', route: '/ui/agent-config', item: { label: 'Configuração', icon: 'bot', section: 'foot' }, title: 'Agent Config', sub: null, icon: 'bot', file: '/ui/screens/agent-config.js' }, // #63
   {
     // The console's own connections (C39 to C44, issue 241): GitHub, by the device flow.
     id: 'connections',
     route: '/ui/connections',
-    item: { label: 'Conexões', icon: 'plug', section: 'control' },
+    highlights: 'agent-config',
     title: 'Conexões',
-    sub: 'As contas de fora que o console usa',
+    sub: null,
     icon: 'plug',
     file: '/ui/screens/connections.js',
   },
@@ -269,7 +275,7 @@ export const SCREENS = [
     // The GitHub detail (C39 to C44) once Conexões is a catalog (issue 277, C57): the same screen.
     id: 'connections-github',
     route: '/ui/connections/github',
-    highlights: 'connections',
+    highlights: 'agent-config',
     title: 'Conexões · GitHub',
     sub: null,
     icon: 'github',
@@ -279,13 +285,19 @@ export const SCREENS = [
     // The AWS sessions and profiles of this Mac or a remote machine (`?machine=<id>`, C58 to C60, issue 277).
     id: 'connections-aws',
     route: '/ui/connections/aws',
-    highlights: 'connections',
+    highlights: 'agent-config',
     title: 'Conexões · AWS',
     sub: null,
     icon: 'cloud',
     file: '/ui/screens/cloud-connections.js',
   },
 ];
+
+/** The title of a screen: the window title and the header of the empty state (the same words in both modes, #754). */
+export const screenTitle = (screen) => screen.title;
+
+/** The sub of a screen, or `null`. */
+export const screenSub = (screen) => screen.sub;
 
 // ---------- The remote machines in the sidebar (issue 178) ----------
 //
@@ -304,7 +316,7 @@ export const machineItemId = (id) => `machine-${id}`;
 const MACHINE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MACHINE_STATES = new Set(['connected', 'unreachable', 'incompatible-version', 'not-configured']);
 // A connection the person stopped (issue 278) is not a drop: its own state, a grey dot.
-const stoppedByYou = (m) => m.connection && typeof m.connection === 'object' && m.connection.state === 'stopped';
+export const stoppedByYou = (m) => m.connection && typeof m.connection === 'object' && m.connection.state === 'stopped';
 // The tunnel is up and the core over there asks for the owner proof (issue 388): one state for the three
 // reasons, its own yellow dot, and the reason on the dot's label (the color alone does not say it).
 // The labels come from machine-format.js's OWNER_AUTH, so the pill and the dot cannot drift apart.
@@ -314,7 +326,7 @@ const ownerAuthOf = (m) => (m.state === 'unreachable' && Object.hasOwn(OWNER_AUT
  * dot, "Atualizando", from the --check until the new version answers. Only a connection the person stopped wins over it.
  * (ADR-0024)
  */
-const updatingOf = (m) => {
+export const updatingOf = (m) => {
   const u = normalizeUpdate(m.update);
   return Boolean(u && updatingNow(u));
 };
@@ -330,11 +342,14 @@ export function machineItems(machines) {
     const label = typeof m.label === 'string' && m.label.trim() ? m.label.slice(0, 40) : m.id;
     const updating = !stoppedByYou(m) && updatingOf(m);
     const auth = stoppedByYou(m) || updating ? null : ownerAuthOf(m);
+    const state = stoppedByYou(m) ? 'stopped' : updating ? 'updating' : auth ? 'owner-auth' : MACHINE_STATES.has(m.state) ? m.state : 'unreachable';
     out.push({
       id: machineItemId(m.id),
       route: `/ui/machines/${m.id}`,
+      // No `project` entry: in Projeto no machine is in the bar, in any state (decision 0029, line 38). The warning goes to the Mural
+      // band (machine-filter.js) and the arrow to the account menu (account-menu.js); the route stays open (#754).
       item: { label, icon: 'server', section: 'machines' },
-      state: stoppedByYou(m) ? 'stopped' : updating ? 'updating' : auth ? 'owner-auth' : MACHINE_STATES.has(m.state) ? m.state : 'unreachable',
+      state,
       ...(auth ? { stateLabel: OWNER_AUTH[auth].dot } : {}),
       // The núcleo over there is older than the app (issue 449): a yellow arrow beside the name, nothing else of `core`.
       ...(coreOutdated(normalizeCore(m.core)) ? { coreOutdated: true } : {}),
@@ -355,11 +370,58 @@ export function litItem(screen, params = {}) {
  * The sidebar blocks with their items, in `SECTIONS` order; empty blocks are left out. An item
  * without a known `section` falls in the first block, so a screen never disappears from the sidebar
  * (the registry test refuses such an item).
+ *
+ * `mode` is `dev` (every item, as registered) or `project` (#754): only the items that carry `item.project`, each with
+ * the label and the block it says there, in the order it says; the others are not here, so nothing draws them and Tab
+ * does not reach them. The registry itself is not changed: the screen of a hidden item still opens by its route.
  */
-export function sidebarSections(screens = SCREENS, sections = SECTIONS) {
+export function sidebarSections(screens = SCREENS, sections = SECTIONS, mode = 'dev') {
   const known = new Set(sections.map((s) => s.id));
   const sectionOf = (t) => (known.has(t.item.section) ? t.item.section : sections[0].id);
-  return sections.map((s) => ({ ...s, items: screens.filter((t) => t.item && sectionOf(t) === s.id) })).filter((s) => s.items.length);
+  const shown = mode === 'project' ? screens.filter((t) => t.item?.project).map(inEssential) : screens;
+  return sections
+    .map((s) => ({ ...s, items: orderedFor(shown.filter((t) => t.item && sectionOf(t) === s.id), mode) }))
+    .filter((s) => s.items.length);
+}
+
+// The screen as the Essencial bar draws it: the block and the route of `item.project`, the Completo ones where it is silent
+// (Decisões opens the product decisions there; the registry's routes are not changed) (#754).
+function inEssential(screen) {
+  const { section = screen.item.section, route = screen.route } = screen.item.project;
+  return { ...screen, route, item: { ...screen.item, section } };
+}
+
+/**
+ * #754: whether Essencial offers `screen`: it is in the Essencial bar (it carries `item.project`), or it lights an item that is
+ * (`highlights`, so the detail and the merged screens of an offered screen count), unless a Completo-only tab of `TAB_SETS`
+ * is the one that reaches it (Eventos, Orquestração). Derived from the two tables, never a second list. A screen that lights
+ * a machine (a function of the params) is not offered.
+ */
+export function offeredInEssential(screen, screens = SCREENS, sets = TAB_SETS) {
+  if (!screen) return false;
+  if (sets.some((set) => set.tabs.some((t) => t.mode === 'dev' && t.screens.includes(screen.id)))) return false;
+  if (screen.item?.project) return true;
+  const lit = typeof screen.highlights === 'string' ? screen.highlights : null;
+  return lit !== null && screens.some((t) => t.id === lit && Boolean(t.item?.project));
+}
+
+/**
+ * #754: where a switch of the mode takes the person, or `null` to stay: the screen open keeps its route, except when the switch is
+ * to Essencial and `pathname` is a screen it does not offer, which goes back to the Mural. A switch to Completo never navigates,
+ * and a path that is no screen stays (the shell already says "Página não encontrada").
+ */
+export function routeAfterModeSwitch(mode, pathname, screens = SCREENS, sets = TAB_SETS) {
+  if (mode !== 'project') return null;
+  const found = findScreen(pathname, screens);
+  if (!found || offeredInEssential(found.screen, screens, sets)) return null;
+  return screens.find((t) => t.id === 'wall')?.route ?? null;
+}
+
+// In Projeto, `project.order` sets the place inside a block; an item without one goes after, in registry order (#754).
+function orderedFor(items, mode) {
+  if (mode !== 'project') return items;
+  const place = (t) => t.item.project?.order ?? Number.POSITIVE_INFINITY;
+  return items.map((t, i) => [t, i]).sort((a, b) => place(a[0]) - place(b[0]) || a[1] - b[1]).map(([t]) => t);
 }
 
 // A session id or a GitHub name (dot, hyphen and underscore); `.` and `..` never.
@@ -391,4 +453,82 @@ export function findScreen(path, screens = SCREENS) {
     if (matches) return { screen, params };
   }
   return null;
+}
+
+// ---------- The tabs of the merged screens (decision 0029) ----------
+//
+// A screen that lost its item to a merge keeps its route and gets, at its top, a row of tabs: links to routes that already
+// exist (ui/screen-tabs.js draws it). Each set is named after the item that receives its screens; its first tab is that item's
+// screen. A tab names the screens it covers (`screens`, the first one gives the route; the others are the same screen with a
+// parameter and keep the tab current). A tab may be for one mode only (`mode: 'dev'`, Completo only); both modes read the same labels (#754).
+export const TAB_SETS = [
+  {
+    id: 'sessions',
+    label: 'Sessões',
+    tabs: [
+      { label: 'Sessões', screens: ['sessions'] },
+      { label: 'Encerradas', screens: ['history'] },
+      { label: 'Por estado', screens: ['kanban'] },
+      { label: 'Eventos', screens: ['feed'], mode: 'dev' },
+    ],
+  },
+  {
+    id: 'usage',
+    label: 'Uso e custo',
+    tabs: [
+      { label: 'Uso', screens: ['analytics', 'analytics-tab'] },
+      { label: 'Orquestração', screens: ['workflows'], mode: 'dev' },
+      { label: 'Resumo', screens: ['dashboard'] },
+    ],
+  },
+  {
+    id: 'work',
+    label: 'Quadro do trabalho',
+    tabs: [
+      { label: 'Quadro', screens: ['work'] },
+      { label: 'Por status do Project', screens: ['project'] },
+    ],
+  },
+  {
+    id: 'repos',
+    label: 'Repositórios',
+    tabs: [
+      { label: 'Repositórios', screens: ['repos'] },
+      { label: 'Do contexto', screens: ['dev-console'] },
+    ],
+  },
+  {
+    id: 'decisions',
+    label: 'Decisões',
+    tabs: [
+      { label: 'Nas sessões', screens: ['decisions'] },
+      { label: 'Técnicas', screens: ['adrs'] },
+      { label: 'Produto', screens: ['pdrs'] },
+    ],
+  },
+  {
+    id: 'config',
+    label: 'Configuração',
+    tabs: [
+      { label: 'Configuração do Claude', screens: ['agent-config'] },
+      { label: 'Conexões', screens: ['connections', 'connections-github', 'connections-aws'] },
+    ],
+  },
+];
+
+/**
+ * The tab row of a screen: `{ label, tabs: [{ label, route, current }] }`, or `null` when the screen is in no set. A tab of the
+ * other mode is left out unless it is the screen open. The routes are read from the registry, so they cannot drift.
+ */
+export function tabsFor(screenId, mode = 'dev', screens = SCREENS, sets = TAB_SETS) {
+  const set = sets.find((s) => s.tabs.some((t) => t.screens.includes(screenId)));
+  if (!set) return null;
+  const tabs = [];
+  for (const t of set.tabs) {
+    const current = t.screens.includes(screenId);
+    const route = screens.find((s) => s.id === t.screens[0])?.route;
+    if (!route || (t.mode && t.mode !== mode && !current)) continue;
+    tabs.push({ label: t.label, route, current });
+  }
+  return { label: set.label, tabs };
 }

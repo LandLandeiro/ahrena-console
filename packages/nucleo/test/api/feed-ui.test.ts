@@ -156,7 +156,8 @@ const evento = (id: string, s: number, extra: Record<string, unknown> = {}) => (
 describe('Feed de atividade: estado', () => {
   test('row pill: the event attention says blocked or idle; waiting without it is idle; never the old waiting label (issue 245)', () => {
     assert.deepEqual(E.rowPill({ status: 'waiting', attention: { level: 'blocked', reason: 'permission' } }), { attention: { level: 'blocked', reason: 'permission' } });
-    assert.deepEqual(E.rowPill({ status: 'waiting', attention: { level: 'idle', reason: 'turn_ended' } }), { attention: { level: 'idle', reason: 'turn_ended' } });
+    assert.deepEqual(E.rowPill({ status: 'waiting', attention: { level: 'blocked', reason: 'turn_ended' } }), { attention: { level: 'blocked', reason: 'turn_ended' } }, '#761: a Stop event is Sua vez, blocked');
+    assert.deepEqual(E.rowPill({ status: 'waiting', attention: { level: 'idle', reason: 'interrupted' } }), { attention: { level: 'idle', reason: 'interrupted' } });
     assert.deepEqual(E.rowPill({ status: 'error', attention: { level: 'blocked', reason: 'error' } }), { attention: { level: 'blocked', reason: 'error' } });
     assert.deepEqual(E.rowPill({ status: 'waiting', attention: null }), { attention: { level: 'idle', reason: null } });
     assert.deepEqual(E.rowPill({ status: 'active', attention: null }), { status: 'active' });
@@ -294,7 +295,7 @@ describe('Feed de atividade: a tela', () => {
     assert.ok(documento.head.querySelector('link[data-screen="feed"]'), 'o CSS da tela entrou no head');
     assert.deepEqual(linhasDe(area), ['e2', 'e1']);
     const [l2, l1] = area.querySelectorAll('.feed-item');
-    assert.match(l1!.textContent, /Precisa de você/);
+    assert.match(l1!.textContent, /Pede permissão/, 'the state tag says the reason of the block (#763)');
     assert.doesNotMatch(area.textContent, /Esperando/);
     assert.match(l1!.textContent, /motor-de-regras › Separar pagamentos em serviços › test-runner/);
     assert.match(l1!.textContent, /1 min/);
@@ -387,6 +388,25 @@ describe('Feed de atividade: a tela', () => {
     limpar();
   });
 
+  test('#760: the help sentence says the states in the words of the mode', async () => {
+    // @ts-expect-error: idem
+    const labels = await import('../../ui/state-labels.js');
+    const empty = () => ({ events: [], cursor: null, older: null, options: null });
+    const help = async () => {
+      const area = new Elemento('main');
+      const limpar = await mount(area, ctxFalso(empty).ctx);
+      const text = area.querySelector('.feed-about-body')!.querySelectorAll('p')[0]!.textContent;
+      limpar();
+      return text;
+    };
+    try {
+      assert.match(await help(), /: Trabalhando, Precisa de você \(travada até você agir\), Em pausa \(o turno acabou e nada trava\), Concluída ou Com erro\.$/);
+      labels.setStateLabelMode('project');
+      assert.match(await help(), /: Trabalhando, Precisa de você \(travada até você agir\), Em pausa \(o turno acabou e nada trava\), Concluída ou Com erro\.$/);
+    } finally {
+      labels.setStateLabelMode('dev');
+    }
+  });
   test('vazio, vazio com filtro, erro e "mostrar mais"', async () => {
     const area = new Elemento('main');
     let limpar = await mount(area, ctxFalso(() => ({ events: [], cursor: null, older: null, options: null })).ctx);
