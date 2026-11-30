@@ -30,7 +30,6 @@ const SMALL_TARGETS = [
   '.wb-edit-chip-x',
   '.agent .exp',
   '.wb-card-github',
-  '.wb-level',
   '.an-seg a',
   '.an-seg button',
   '.cc-gh',

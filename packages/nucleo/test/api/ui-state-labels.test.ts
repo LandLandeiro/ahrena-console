@@ -580,7 +580,7 @@ describe('#760 the two columns: "Pede permissão" and "Com erro" in the same scr
       cards: [
         card('perm', { attention: { level: 'blocked', reason: 'permission' }, activity: { type: 'permission', text: 'Bash: npm run migrate' } }),
         card('erro', { status: 'error', state: 'error', attention: { level: 'blocked', reason: 'error' }, activity: { type: 'error', text: 'API 529' } }),
-        card('vez', { attention: { level: 'idle', reason: 'turn_ended' }, activity: { type: 'your-turn', text: '' } }),
+        card('vez', { attention: { level: 'blocked', reason: 'turn_ended' }, activity: { type: 'your-turn', text: '' } }),
       ],
     };
     const both = await inBothModes(async () => {

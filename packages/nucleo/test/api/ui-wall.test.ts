@@ -1956,10 +1956,10 @@ describe('#761: "Sua vez" in "Precisam de você" as a row, below the cards', () 
     const { area, sair } = await montarTela(async () => MIXED());
     try {
       await ate(() => sessionsOf(area).length === 6);
-      assert.deepEqual(comClasse(area, 'wall-h').map((h) => h.textContent), ['Precisam de você 4', 'Ativas 1', 'Ociosas 1']);
+      assert.deepEqual(comClasse(area, 'wall-h').map((h) => h.textContent), ['Precisam de você 4', 'Trabalhando 1', 'Em pausa 1']);
       const filtros = area.todos((e) => e.getAttribute('data-filter') !== null);
-      assert.deepEqual(filtros.map((f) => f.textContent), ['Todas 6', 'Precisam de você 4', 'Ativas 1', 'Ociosas 1']);
-      assert.match(comClasse(area, 'wall-summary')[0]!.textContent, /^4 sessões precisam de você\. 1 ativa e 1 ociosa\.$/);
+      assert.deepEqual(filtros.map((f) => f.textContent), ['Todas 6', 'Precisam de você 4', 'Trabalhando 1', 'Em pausa 1']);
+      assert.match(comClasse(area, 'wall-summary')[0]!.textContent, /^4 sessões precisam de você\. 1 trabalhando e 1 em pausa\.$/);
       const segment = filtros.find((f) => f.getAttribute('data-filter') === 'blocked')!;
       segment.click();
       assert.deepEqual(sessionsOf(area).map((c) => c.getAttribute('data-session')), ['espera-1', 'erro-1', 'vez-1', 'vez-2'], 'the filter shows the same four sessions: cards first');
