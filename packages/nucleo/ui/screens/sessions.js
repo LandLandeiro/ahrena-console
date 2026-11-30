@@ -409,7 +409,7 @@ export async function mount(area, ctx) {
       /* #759: the title is the session's name; the folder and the id are the secondary line. */
       'c-session': el('td', { class: 'nm' }, el('div', { class: 'sessions-who' }, agentMonogram(providerName(s)), el('div', { class: 'sessions-text' }, el('a', { href: target, title: s.title }, el('b', {}, s.title)), project ? null : metaOf(s)))),
       'c-status': el('td', { class: 'st' }, stateCell(s.status, s.attention)),
-      'c-repo': el('td', { class: 'repo', title: s.cwd ?? '' }, s.cwd ? lastPart(s.cwd) : ''),
+      'c-repo': el('td', { class: 'repo', title: s.cwd ? lastPart(s.cwd) : '' }, s.cwd ? lastPart(s.cwd) : ''),
       'c-activity': el('td', { class: 'when', title: new Date(s.lastActivity).toLocaleString('pt-BR') }, age(s.lastActivity)),
     };
     if (!project) {

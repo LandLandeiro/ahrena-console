@@ -179,6 +179,13 @@ describe('#754 Detalhe in Essencial', () => {
     assert.equal(group.getAttribute('aria-expanded'), 'false');
   });
 
+  test('Completo reads the same label for a tool call waiting for permission (#754)', async () => {
+    mode('dev');
+    const area = await open();
+    assert.match(texto(one(area, '.sd-asks')!), /Pede permissão/);
+    assert.doesNotMatch(texto(area), /Aguardando permissão/);
+  });
+
   test('a permission in the conversation shows "Pede permissão" and "Ver o comando", closed, before the command', async () => {
     mode('project');
     const area = await open();

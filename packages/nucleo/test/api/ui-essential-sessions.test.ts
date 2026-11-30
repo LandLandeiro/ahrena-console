@@ -134,6 +134,7 @@ describe('#754 Sessões in Essencial', () => {
     const cells = all(all(o.area, 'tbody tr')[0], 'td');
     assert.equal(cells.length, 4);
     assert.equal(texto(cells[2]), 'projeto-exemplo');
+    assert.equal(cells[2].getAttribute('title'), 'projeto-exemplo');
   });
 
   test('the columns are read from the mode at every draw, and Completo has no repository column', () => {
