@@ -12,7 +12,7 @@ const { STATE_KINDS, stateIcon, stateOfSession, stateTag } = await import('../..
 const tokens = JSON.parse(readFileSync(new URL('../../../../docs/brand/tokens.json', import.meta.url), 'utf8'));
 const read = (name: string) => readFileSync(`${UI_FOLDER}${name}`, 'utf8');
 const stateCss = read('state-icon.css');
-const monogramCss = read('agent-monogram.css');
+const monogramCss = read('agent-icon.css');
 const shell = read('shell.css');
 const index = read('index.html');
 
@@ -196,9 +196,9 @@ describe('#751: stateOfSession: the kind and the label of today for an attention
 });
 
 describe('#751: both modules are loaded once by the page', () => {
-  test('index.html links state-icon.css and agent-monogram.css', () => {
+  test('index.html links state-icon.css and agent-icon.css', () => {
     assert.match(index, /<link rel="stylesheet" href="\/ui\/state-icon\.css">/);
-    assert.match(index, /<link rel="stylesheet" href="\/ui\/agent-monogram\.css">/);
+    assert.match(index, /<link rel="stylesheet" href="\/ui\/agent-icon\.css">/);
   });
 });
 

@@ -1,0 +1,42 @@
+/* The agent avatar (ADR-0028, issue 754): the monogram, and the icons of the named agents, the Claude logo and the person. */
+
+.agent-monogram { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none; font-size: 12px; font-weight: 600; background: var(--avatar); color: var(--muted); }
+.agent-monogram-violet { background: var(--agent-violet-bg); color: var(--agent-violet-text); }
+.agent-monogram-blue { background: var(--agent-blue-bg); color: var(--agent-blue-text); }
+.agent-monogram-teal { background: var(--agent-teal-bg); color: var(--agent-teal-text); }
+.agent-monogram-indigo { background: var(--agent-indigo-bg); color: var(--agent-indigo-text); }
+
+/* issue 754: the icon of a named agent, the logo or the person in the same 28px circle. The stroke is the main text colour; the triangle is the brand rose, never the "Trabalhando" orange. */
+.cc-agent { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--avatar); color: var(--text); }
+.cc-agent-icon { overflow: visible; }
+.cc-agent-tri { fill: var(--rose); stroke: var(--rose); stroke-width: 1; stroke-linejoin: round; }
+.cc-agent-person { flex: none; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.cc-agent-claude { display: block; transform-origin: center; }
+/* Only transform, opacity and stroke-dashoffset move. They move while the session or the row is working (an ancestor has is-working) and on hover of the avatar. */
+.cc-agent-blink, .cc-agent-spark, .cc-agent-pulse { transform-box: fill-box; transform-origin: center; }
+.cc-agent-rays { transform-box: view-box; transform-origin: 16px 16px; }
+.cc-agent-look { transform-box: view-box; }
+.cc-agent-ham { transform-box: view-box; transform-origin: 13.5px 26px; }
+.cc-agent-draw { stroke-dasharray: 31; }
+.cc-agent-write { stroke-dasharray: 7; }
+.is-working .cc-agent-blink, .cc-agent:hover .cc-agent-blink { animation: cc-agent-blink 3.2s ease-in-out infinite; }
+.is-working .cc-agent-draw, .cc-agent:hover .cc-agent-draw { animation: cc-agent-draw 2.4s cubic-bezier(.2, 0, 0, 1) infinite; }
+.is-working .cc-agent-rays, .cc-agent:hover .cc-agent-rays { animation: cc-agent-spin 8s linear infinite; }
+.is-working .cc-agent-write, .cc-agent:hover .cc-agent-write { animation: cc-agent-write 2s ease-in-out infinite; }
+.is-working .cc-agent-w2, .cc-agent:hover .cc-agent-w2 { animation-delay: .5s; }
+.is-working .cc-agent-look, .cc-agent:hover .cc-agent-look { animation: cc-agent-look 3s ease-in-out infinite; }
+.is-working .cc-agent-ham, .cc-agent:hover .cc-agent-ham { animation: cc-agent-ham 1.4s cubic-bezier(.4, 0, .2, 1) infinite; }
+.is-working .cc-agent-spark, .cc-agent:hover .cc-agent-spark { animation: cc-agent-spark 2.6s ease-in-out infinite; }
+.is-working .cc-agent-pulse, .cc-agent:hover .cc-agent-pulse { animation: cc-agent-pulse 2.4s ease-in-out infinite; }
+.is-working .cc-agent-claude, .cc-agent:hover .cc-agent-claude { animation: cc-agent-spin 6s linear infinite; }
+@keyframes cc-agent-blink { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
+@keyframes cc-agent-draw { 0% { stroke-dashoffset: 31; } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes cc-agent-spin { to { transform: rotate(360deg); } }
+@keyframes cc-agent-write { 0% { stroke-dashoffset: 7; } 50%, 100% { stroke-dashoffset: 0; } }
+@keyframes cc-agent-look { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
+@keyframes cc-agent-ham { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-22deg); } 55% { transform: rotate(4deg); } 70% { transform: rotate(0); } }
+@keyframes cc-agent-spark { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.82) rotate(45deg); } }
+@keyframes cc-agent-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-agent, .cc-agent *, .cc-agent-claude { animation: none !important; }
+}

@@ -9,7 +9,7 @@ import { runButtonAction } from '../button-action.js';
 import { ATTENTION_PLURAL, ATTENTION_REASONS, attentionOf, isIdle, isYourTurn } from '../attention.js';
 import { stateOfSession, stateTag } from '../state-icon.js';
 import { stateLabel } from '../state-labels.js';
-import { agentMonogram } from '../agent-monogram.js';
+import { agentAvatar } from '../agent-icon.js';
 import { openAction } from '../open-action.js';
 import { newSessionButton } from '../new-session.js';
 import { displayButton } from '../display-panel.js';
@@ -202,9 +202,9 @@ function bar({ valor: value, max, rotulo: label, alto: high = false, tipo: type 
   return el('progress', { class: `wall-bar${high ? ' wall-high' : ''}`, 'data-bar': type, max: max > 0 ? max : 1, value: max > 0 ? Math.min(value, max) : 0, 'aria-label': label });
 }
 
-/** The monogram (only where agents differ on screen, issue 751), the name and since when, with the state on the right (ADR-0028). */
+/** The avatar (only where agents differ on screen, issue 751), the name and since when, with the state on the right (ADR-0028). */
 function who(tag, since, agent, mono, show) {
-  return el('div', { class: 'wall-who' }, mono && show.agent ? agentMonogram(agent) : null, show.agent ? el('b', { class: 'wall-name' }, agent) : null, el('span', { class: 'wall-age', 'data-since': since }, sinceText(since)), el('span', { class: 'wall-state' }, tag));
+  return el('div', { class: 'wall-who' }, mono && show.agent ? agentAvatar(agent, { named: true }) : null, show.agent ? el('b', { class: 'wall-name' }, agent) : null, el('span', { class: 'wall-age', 'data-since': since }, sinceText(since)), el('span', { class: 'wall-state' }, tag));
 }
 
 // ADR-0029, issue 754, M7: a remote machine says its name; this one on a card once a remote is known, on a row only in the Dev compact. `view` is the Exibir choice and the mode it is read in.
@@ -262,7 +262,7 @@ function card(c, write, nest, known, mono, view) {
   spotsOf(nest, v.key, link, action, see);
   const node = el(
     'div',
-    { class: `card wall-card${summary ? ' wall-lead' : ''}${opened ? ' wall-span' : ''}${view.moved.has(v.key) ? ' wall-moved' : ''}`, role: 'listitem', 'data-session': v.id, 'data-key': v.key },
+    { class: `card wall-card${v.state.kind === 'working' ? ' is-working' : ''}${summary ? ' wall-lead' : ''}${opened ? ' wall-span' : ''}${view.moved.has(v.key) ? ' wall-moved' : ''}`, role: 'listitem', 'data-session': v.id, 'data-key': v.key },
     who(tagOver(stateTag({ kind: v.state.kind, label: v.state.label }), link), c.since, v.agent, mono, view.show),
     el('div', { class: 'wall-head' }, titleLine(link, parentTitle), askLine(c, v)),
     action || see || choices.length ? el('div', { class: 'wall-act' }, ...answerButtons(choices, (choice, button) => view.answer(c, choice, button)), action ?? see, displayMode() === 'dev' ? keyHint(choices) : null) : null,
@@ -291,11 +291,11 @@ function row(c, write, nest, known, mono, view, place = '') {
   if (answer) nest.spot('reply', v.key, answer);
   const node = el(
     'div',
-    { class: `wall-row${summary ? ' wall-lead' : ''}${opened ? ' wall-span' : ''}${view.moved.has(v.key) ? ' wall-moved' : ''}${place}`, role: 'listitem', 'data-session': v.id, 'data-key': v.key },
+    { class: `wall-row${working ? ' is-working' : ''}${summary ? ' wall-lead' : ''}${opened ? ' wall-span' : ''}${view.moved.has(v.key) ? ' wall-moved' : ''}${place}`, role: 'listitem', 'data-session': v.id, 'data-key': v.key },
     el(
       'div',
       { class: `wall-main${showMono ? '' : ' wall-main-solo'}` },
-      showMono ? agentMonogram(v.agent) : null,
+      showMono ? agentAvatar(v.agent) : null,
       el('div', { class: 'wall-text' }, titleLine(link, parentTitle), view.show.phrase && v.phrase ? el('span', { class: `wall-phrase${working ? ' wall-phrase-work' : ''}`, title: v.phrase }, v.phrase) : null, repoOf(c), techOf(c, view)),
       el(
         'div',

@@ -27,7 +27,8 @@ const key = (name: string) => ({ type: 'keydown', key: name, preventDefault() {}
 describe('issue 750: the markup of the footer', () => {
   test('the live block, the person row, the two buttons and the menu with the core port', () => {
     assert.match(html, /<div class="cc-live" id="live" data-state="connecting"><\/div>/);
-    assert.match(html, /<span class="cc-avatar" aria-hidden="true">VC<\/span>/);
+    // #754: the person icon, hidden: "Você" is written beside it.
+    assert.match(html, /<span class="cc-avatar"><svg class="cc-agent-person"[^>]*aria-hidden="true">/);
     assert.match(html, /<b>Você<\/b>/);
     assert.match(html, /<a class="cc-gh" id="github" hidden><\/a>/);
     assert.match(html, /<button type="button" class="cc-ibtn" id="theme-button"><\/button>/);
