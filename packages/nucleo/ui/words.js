@@ -44,6 +44,3 @@ export function words(text) {
   if (where) return `No computador ${where[1]}`;
   return text.replace(SESSION, (_, first, ending) => `${first === 'S' ? 'C' : 'c'}onversa${ending === 'ões' ? 's' : ''}`);
 }
-
-/** The running line of a row: "rodando · 35 min" in Dev, "trabalhando há 35 min" in Projeto. */
-export const runningFor = (time) => (inProject() ? `trabalhando há ${time}` : `rodando · ${time}`);

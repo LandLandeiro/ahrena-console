@@ -31,7 +31,7 @@ const iso = (secondsAgo: number) => new Date(NOW - secondsAgo * 1000).toISOStrin
 
 const item = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
-  title: `Corrigir o retry ${id}`,
+  title: 'Corrigir o retry do pagamento',
   status: 'active',
   attention: null,
   lastActivity: iso(120),

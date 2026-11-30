@@ -528,6 +528,10 @@ export function createMachineFilter(ctx, { onChange = () => {}, reread = onChang
     onChange(choice);
   }
 
+  // #754, ADR-0028: Projeto draws the control only when a remote is down (or a machine is chosen, so there is a way back to Todas); the notices
+  // and the band do not depend on it. The Mural's menu is its own control and keeps drawing as it did.
+  const controlShown = () => remotesOf(known).length > 0 && (appMode() !== 'project' || choice !== ALL || known.some((m) => m.id !== LOCAL && isDown(m)));
+
   function draw() {
     const remotes = remotesOf(known).length > 0;
     // ADR-0028: the control is drawn again on every answer; the focus stays on the same machine.
@@ -535,8 +539,8 @@ export function createMachineFilter(ctx, { onChange = () => {}, reread = onChang
     // ADR-0028: the link of a notice is found again by the machine of its notice; with the notice gone, the focus goes to that machine's segment.
     const heldNotice = notices.contains(document.activeElement) ? (document.activeElement.closest?.('.mf-notice')?.getAttribute('data-machine') ?? null) : null;
     if (menuUi) drawMenu(remotes);
-    else row.replaceChildren(...(remotes ? [machineControl(known, choice, choose)] : []));
-    row.hidden = !remotes;
+    else row.replaceChildren(...(controlShown() ? [machineControl(known, choice, choose)] : []));
+    row.hidden = menuUi ? !remotes : !controlShown();
     // ADR-0028: with every remote gone the button is hidden, and a hidden control is never a place for the focus.
     const segment = (id) => (menuUi ? (remotes ? menuUi.button : menuUi.fallbackFocus()) : [...row.querySelectorAll('[data-machine]')].find((b) => b.getAttribute('data-machine') === id));
     if (held !== null) segment(held)?.focus({ preventScroll: true });
@@ -643,8 +647,8 @@ export function createMachineFilter(ctx, { onChange = () => {}, reread = onChang
     },
     row,
     notices,
-    control: () => (remotesOf(known).length ? machineControl(known, choice, choose) : null),
-    parts: () => (remotesOf(known).length ? [...(menuUi ? [] : [row]), ...(notices.hidden ? [] : [notices])] : []),
+    control: () => (menu || controlShown() ? (remotesOf(known).length ? machineControl(known, choice, choose) : null) : null),
+    parts: () => (remotesOf(known).length ? [...(menuUi || row.hidden ? [] : [row]), ...(notices.hidden ? [] : [notices])] : []),
     hasRemotes: () => remotesOf(known).length > 0,
     machines: () => known,
     chosenDown: () => choice !== ALL && choice !== LOCAL && known.some((m) => m.id === choice && isDown(m)),

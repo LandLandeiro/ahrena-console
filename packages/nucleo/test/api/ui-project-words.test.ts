@@ -66,12 +66,6 @@ describe('#754 words: the other rows of the table that fall on the screens of th
     assert.equal(w.words('Roda em Workstation'), 'No computador Workstation');
   });
 
-  test('the running line: "rodando · 35 min" is "trabalhando há 35 min"', () => {
-    assert.equal(w.runningFor('35 min'), 'rodando · 35 min');
-    project();
-    assert.equal(w.runningFor('35 min'), 'trabalhando há 35 min');
-  });
-
   test('no text of the table has "!" or a dash, and a label has at most four words (the voice of the system)', () => {
     project();
     for (const t of Object.values(w.PROJECT_PHRASES) as string[]) {
