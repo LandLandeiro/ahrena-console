@@ -460,7 +460,7 @@ export function findScreen(path, screens = SCREENS) {
 // A screen that lost its item to a merge keeps its route and gets, at its top, a row of tabs: links to routes that already
 // exist (ui/screen-tabs.js draws it). Each set is named after the item that receives its screens; its first tab is that item's
 // screen. A tab names the screens it covers (`screens`, the first one gives the route; the others are the same screen with a
-// parameter and keep the tab current) and may be for one mode only (`mode`). A tab may be for one mode only (`mode: 'dev'`, Completo only); both modes read the same labels (#754).
+// parameter and keep the tab current). A tab may be for one mode only (`mode: 'dev'`, Completo only); both modes read the same labels (#754).
 export const TAB_SETS = [
   {
     id: 'sessions',
