@@ -14,8 +14,10 @@ import { create as workflowTab } from './session-detail-workflow.js';
 import { create as decisionsTab } from './session-detail-decisions.js';
 import { createComposeBox } from './session-message.js';
 import { messageBody } from './chat-text.js';
-import { downNotice, isMachineUnreachable, LOCAL, machineFromQuery, normalizeMachines, readAgeText, REMOTE_REREAD_MS, routeWithMachine, touchesRemotes, withQuery } from '../machine-filter.js';
+import { downNotice, downText, isMachineUnreachable, LOCAL, machineFromQuery, normalizeMachines, readAgeText, REMOTE_REREAD_MS, routeWithMachine, touchesRemotes, withQuery } from '../machine-filter.js';
 import { attentionOf, attentionPill, isBlocked, isIdle, reasonChip, reasonLabel, attentionDot, statusWithoutAttention } from '../attention.js';
+import { needsOrIdleLabel, stateLabel, stateLabels } from '../state-labels.js';
+import { inProject, words } from '../words.js';
 
 // ---------- Formatos ----------
 
@@ -72,11 +74,12 @@ function when(iso, now = new Date()) {
   return `${prefix}, ${HOUR.format(d)}`;
 }
 
-// issue 245: a waiting session, agent or event is drawn by its attention ("Precisa de você" or "Ociosa").
-const STATUS = { active: 'Ativa', working: 'Ativa', error: 'Com erro', completed: 'Concluída', abandoned: 'Abandonada' };
+/* ADR-0028: a waiting session, agent or event is drawn by its attention ("Precisa de você" or "Em pausa", issue 245).
+   The words are in state-labels.js; the maps read the mode when they are read. */
+const STATUS = stateLabels({ active: 'active', working: 'active', error: 'error', completed: 'completed', abandoned: 'abandoned' });
 const COLOR = { active: 'active', working: 'active', error: 'error', completed: 'completed', abandoned: 'abandoned' };
 /** The timeline's status filter: the core's `waiting` takes both the blocked and the idle events. */
-const STATUS_FILTER = { ...STATUS, waiting: 'Precisa de você ou ociosa' };
+const STATUS_FILTER = stateLabels({ active: 'active', working: 'active', error: 'error', completed: 'completed', abandoned: 'abandoned', waiting: needsOrIdleLabel });
 
 /** The pill: the attention when there is one; a waiting one without it is active; the rest by status. */
 function statusPill(status, attention = null) {
@@ -93,7 +96,7 @@ export function idleNote(attention, since, now = Date.now()) {
     interrupted: when ? `interrompida há ${when}, no meio do turno` : 'interrompida no meio do turno',
     first_prompt: when ? `aberta no prompt há ${when}, sem o primeiro pedido` : 'aberta no prompt, sem o primeiro pedido',
   }[attentionOf(attention)?.reason ?? ''];
-  return `Ociosa · ${what ?? 'a vez é sua'}. Nada trava a sessão.`;
+  return `${stateLabel('idle')} · ${what ?? 'a vez é sua'}. ${words('Nada trava a sessão.')}`;
 }
 
 /** Texto com `código` entre crases: cada pedaço vira nó de texto ou `<code>`, nunca HTML. */
@@ -136,6 +139,11 @@ const TABS_LIST = [
   { id: 'decisions', rotulo: 'Decisões', icone: 'decision', create: decisionsTab },
 ];
 
+// #754, ADR-0028: Projeto hides the tabs that read as the record of a process: Linha do tempo and Workflow.
+const PROJECT_HIDDEN_TABS = new Set(['timeline', 'workflow']);
+/** #754: The tabs of the current mode, in the order of the bar. */
+const tabsNow = () => TABS_LIST.filter((a) => !(inProject() && PROJECT_HIDDEN_TABS.has(a.id)));
+
 let cssLoaded = false;
 function loadCss() {
   if (cssLoaded || document.querySelector('link[data-screen="session-detail"]')) return;
@@ -168,14 +176,17 @@ export function remoteDetailContext(ctx, base, machineId, { onRead = () => {}, o
         return answer;
       } catch (e) {
         if (!isMachineUnreachable(e)) throw e;
-        const m = normalizeMachines([{ ...e.body.machine, id: e.body.machine?.id ?? machineId }])[0] ?? { id: machineId, label: 'Máquina remota', lastReadAt: null };
+        const seen = normalizeMachines([{ ...e.body.machine, id: e.body.machine?.id ?? machineId }])[0] ?? { id: machineId, label: 'Máquina remota', lastReadAt: null };
+        // #754: the answer of the session does not say that the person stopped the machine or that it is updating; the list the sidebar reads does.
+        const m = { ...seen, held: ctx.heldMachines?.get?.().get(seen.id) ?? null };
         onUnreachable(m);
         if (answered.has(pathOf(route))) {
           const quiet = new Error('machine-unreachable');
           quiet.name = 'AbortError';
           throw quiet;
         }
-        const told = new Error(`${m.label} sem conexão. As sessões de lá voltam quando ela responder.`);
+        const t = m.held ? downText(m) : null;
+        const told = new Error(t ? `${t.title} ${t.text}` : `${m.label} sem conexão. ${words('As sessões de lá voltam quando ela responder.')}`);
         Object.assign(told, { status: e.status, body: e.body });
         throw told;
       }
@@ -223,12 +234,12 @@ export async function mount(area, ctx) {
     });
   }
   const top = el('div', { class: 'sd-top' });
-  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': 'Abas da sessão' });
+  const tabs = el('nav', { class: 'sd-tabs', role: 'tablist', 'aria-label': words('Abas da sessão') });
   const body = el('div', { class: 'sd-body', role: 'tabpanel' });
-  area.replaceChildren(loading({ label: 'Carregando a sessão' }));
+  area.replaceChildren(loading({ label: words('Carregando a sessão') }));
 
   let headData = null;
-  let tab = (location.hash.slice(1) && TABS_LIST.some((a) => a.id === location.hash.slice(1))) ? location.hash.slice(1) : null;
+  let tab = (location.hash.slice(1) && tabsNow().some((a) => a.id === location.hash.slice(1))) ? location.hash.slice(1) : null;
   const labels = {};
   const tabScreens = Object.fromEntries(
     TABS_LIST.map((a) => [a.id, a.create(ctx, base, { head: () => headData, setLabel: (t) => ((labels[a.id] = t ?? undefined), drawTabs()), remote: remoteId ? { id: remoteId } : null })]),
@@ -236,7 +247,7 @@ export async function mount(area, ctx) {
 
   function drawTabs() {
     tabs.replaceChildren(
-      ...TABS_LIST.map((a) => {
+      ...tabsNow().map((a) => {
         // Até a aba dizer o dela, Agentes e Linha do tempo usam as contagens do topo.
         const fallback = { agents: headData?.counts.agents, timeline: headData ? num(headData.counts.events) : null }[a.id];
         const label = labels[a.id] ?? fallback;
@@ -276,7 +287,7 @@ export async function mount(area, ctx) {
       if (!headData) {
         area.replaceChildren(
           e.status === 404
-            ? empty({ title: 'Sessão não encontrada', text: `O núcleo não conhece a sessão ${id}.`, action: { label: 'Voltar para Sessões', icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
+            ? empty({ title: words('Sessão não encontrada'), text: words(`O núcleo não conhece a sessão ${id}.`), action: { label: words('Voltar para Sessões'), icon: 'back', onClick: () => ctx.navigate('/ui/sessions') } })
             : error({ text: e.message, retry: () => first() }),
         );
       } else {
@@ -289,7 +300,7 @@ export async function mount(area, ctx) {
 
   async function first() {
     // C49: while the remote is down and nothing was read, a retry keeps the notice on screen.
-    if (!(remoteId && down)) area.replaceChildren(loading({ label: 'Carregando a sessão' }));
+    if (!(remoteId && down)) area.replaceChildren(loading({ label: words('Carregando a sessão') }));
     if (!(await readHead())) return;
     tab ??= attentionOf(headData.session.attention) ? 'conversation' : 'agents';
     area.replaceChildren(noticeSlot, top, tabs, body);
@@ -346,7 +357,7 @@ function drawTop(c, refresh, write, source = null) {
   const row1 = el(
     'div',
     { class: 'sd-row' },
-    el('a', { class: 'sd-back', href: '/ui/sessions', title: 'Voltar para Sessões', 'aria-label': 'Voltar para Sessões' }, icon('back')),
+    el('a', { class: 'sd-back', href: '/ui/sessions', title: words('Voltar para Sessões'), 'aria-label': words('Voltar para Sessões') }, icon('back')),
     el('h1', {}, s.title),
     statusPill(s.status, s.attention),
     reasonChip(s.attention),
@@ -371,6 +382,8 @@ function drawTop(c, refresh, write, source = null) {
   const blocked = isBlocked(s.attention) || s.status === 'error';
   const notice = s.banner && blocked ? band(c) : isIdle(s.attention) ? idleLine(c) : null;
   const config = el('a', { class: 'btn outline', href: `/ui/agent-config?tab=settings&provider=${s.identity?.provider === 'codex' ? 'codex' : 'claude'}&session=${encodeURIComponent(s.id)}${source ? '&machine=remote' : ''}` }, 'Configuração em vigor');
+  // #754: Projeto keeps the header and the notice; the line of meta, the folder, the line of the tunnel and "Configuração em vigor" are the record of a process.
+  if (inProject()) return [row1, notice].filter(Boolean);
   return [row1, pills, folder, source, config, notice].filter(Boolean);
 }
 
@@ -388,13 +401,34 @@ function withCommand(text, command) {
 // The class of each tool state and of the band is its API value (`sd-e-<state>`, `sd-t-<type>`).
 /** The band title: "Precisa de você · Pede permissão." or "Com erro." */
 export function bandTitle(session) {
-  if (session.banner?.type === 'error' || session.attention?.reason === 'error') return 'Com erro.';
+  if (session.banner?.type === 'error' || session.attention?.reason === 'error') return `${stateLabel('error')}.`;
   const reason = reasonLabel(session.attention);
-  return reason ? `Precisa de você · ${reason}.` : 'Precisa de você.';
+  return reason ? `${stateLabel('blocked')} · ${reason}.` : `${stateLabel('blocked')}.`;
+}
+
+/** #754: in Projeto the notice keeps its action, and the command waits behind "Ver o comando". */
+function projectBand(c) {
+  const f = c.session.banner;
+  const text = c.command ? f.text.replace(c.command, '').replace(/\s+/g, ' ').trim() : f.text;
+  // #754: The command enters the DOM only when asked for, so it is not in the text of the notice before the click.
+  const slot = el('span', {});
+  const see = el('button', { type: 'button', class: 'sd-see', 'aria-expanded': 'false' }, 'Ver o comando');
+  see.addEventListener('click', () => {
+    const open = see.getAttribute('aria-expanded') !== 'true';
+    see.setAttribute('aria-expanded', open ? 'true' : 'false');
+    slot.replaceChildren(...(open ? [el('code', { class: 'sd-code' }, c.command)] : []));
+  });
+  return el(
+    'section',
+    { class: `sd-band sd-t-${f.type}`, role: f.type === 'error' ? 'alert' : 'status' },
+    icon(f.type === 'error' ? 'error' : 'shield'),
+    el('p', {}, el('b', {}, bandTitle(c.session)), ' ', ...withCode(text), `. Há ${ago(f.since).replace('agora', 'menos de 1 min')}.`, ' ', ...(c.command ? [see, ' ', slot] : [])),
+  );
 }
 
 function band(c) {
   const f = c.session.banner;
+  if (inProject()) return projectBand(c);
   return el(
     'section',
     { class: `sd-band sd-t-${f.type}`, role: f.type === 'error' ? 'alert' : 'status' },
@@ -438,6 +472,15 @@ function number(iconName, label, value, detail) {
 }
 
 function agents(a, sessionAttention = null, sessionId = null) {
+  const t0 = a.tasks;
+  if (inProject()) {
+    // #754: Projeto keeps the plan and the agents; the numbers, the tools and the flow of tokens are the process.
+    const depths = agentDepths(a.agents);
+    return [
+      el('section', { class: 'card sd-block' }, el('header', {}, el('div', { class: 'eyebrow' }, icon('tasks'), 'Progresso das tarefas')), t0 && t0.total ? progress(t0) : el('p', { class: 'sd-none' }, 'Sem plano nesta conversa.')),
+      el('section', { class: 'sd-tree' }, el('div', { class: 'eyebrow' }, icon('robot'), `Agentes · ${a.agents.length}`), ...a.agents.map((g) => node(g, sessionAttention, sessionId, depths[g.id] ?? 0))),
+    ];
+  }
   const n = a.numbers;
   const numbers = el(
     'div',
@@ -565,7 +608,7 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
   const { short, full } = g.type === 'main' ? { short: g.name, full: null } : subagentNodeName(g.agentType ?? g.description ?? g.name);
   const sub =
     g.type === 'main'
-      ? [modelName(g.model), g.turns !== null ? `${num(g.turns)} turno${g.turns === 1 ? '' : 's'}` : null]
+      ? [inProject() ? null : modelName(g.model), inProject() ? null : g.turns !== null ? `${num(g.turns)} turno${g.turns === 1 ? '' : 's'}` : null]
       : [full, g.agentType ? (g.description ?? g.task) : g.task, duration(end - Date.parse(g.start))];
   const isSub = g.type === 'subagent';
   const routeId = sessionId ? agentRouteId(sessionId, g.id) : g.id;
@@ -580,7 +623,7 @@ function node(g, sessionAttention = null, sessionId = null, depth = g.type === '
     attributes,
     el('span', { class: 'sd-ico' }, icon(g.type === 'main' ? 'robot' : 'subagent')),
     el('div', { class: 'sd-text' }, el('b', { title: g.name }, short), el('small', { title: sub.filter(Boolean).join(' · ') }, sub.filter(Boolean).join(' · '))),
-    el('span', { class: 'mono sd-cost' }, g.costUsd === null ? '' : usd(g.costUsd)),
+    el('span', { class: 'mono sd-cost' }, g.costUsd === null || inProject() ? '' : usd(g.costUsd)),
     statusPill(g.status, g.type === 'main' && (g.status === 'waiting' || g.status === 'error') ? sessionAttention : null),
     isSub && sessionId ? el('span', { class: 'sd-go', 'aria-hidden': 'true' }, icon('chevron-right')) : null,
   );
@@ -849,8 +892,8 @@ function conversationTab(ctx, base, { head, remote = null } = {}) {
           'header',
           {},
           el('b', {}, you ? 'Você' : 'Assistente'),
-          m.model ? el('span', { class: 'sd-pill mono' }, modelName(m.model)) : null,
-          m.tokens ? el('span', { class: 'sd-pill mono', title: 'Tokens de entrada e de saída' }, `↓ ${tokens(m.tokens.input)} · ↑ ${tokens(m.tokens.output)}`) : null,
+          m.model && !inProject() ? el('span', { class: 'sd-pill mono' }, modelName(m.model)) : null,
+          m.tokens && !inProject() ? el('span', { class: 'sd-pill mono', title: 'Tokens de entrada e de saída' }, `↓ ${tokens(m.tokens.input)} · ↑ ${tokens(m.tokens.output)}`) : null,
           el('time', { class: 'mono', datetime: m.at }, HOUR.format(new Date(m.at))),
         ),
         done.length ? activity(done) : null,
@@ -872,7 +915,7 @@ function conversationTab(ctx, base, { head, remote = null } = {}) {
       { type: 'button', class: 'sd-activity-head', 'aria-expanded': isOpen ? 'true' : 'false' },
       icon(isOpen ? 'chevron-down' : 'chevron-right'),
       el('span', { class: 'sd-activity-count' }, `${num(tools.length)} aç${tools.length === 1 ? 'ão' : 'ões'}`),
-      el('span', { class: 'sd-activity-names' }, names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '')),
+      inProject() ? null : el('span', { class: 'sd-activity-names' }, names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '')),
       failed ? el('span', { class: 'sd-e-error' }, icon('error'), `${num(failed)} com erro`) : null,
     );
     head.addEventListener('click', () => {
@@ -888,7 +931,7 @@ function conversationTab(ctx, base, { head, remote = null } = {}) {
 
   function tool(f) {
     // A que pede permissão já vem aberta, como no C5; a pessoa pode fechar.
-    const isOpen = opened.has(f.id) || (f.state === 'permission' && !closed.has(f.id));
+    const isOpen = opened.has(f.id) || (f.state === 'permission' && !closed.has(f.id) && !inProject());
     const st = TOOL_STATE[f.state];
     const detail = el(
       'div',
@@ -901,9 +944,12 @@ function conversationTab(ctx, base, { head, remote = null } = {}) {
       'button',
       { type: 'button', class: 'sd-tool-head', 'aria-expanded': isOpen ? 'true' : 'false' },
       icon(isOpen ? 'chevron-down' : 'chevron-right'),
-      el('b', { class: 'mono sd-name', title: f.name }, shortTool(f.name)),
-      el('span', { class: 'mono sd-summary' }, f.summary ?? ''),
-      st ? el('span', { class: `mono sd-situation sd-e-${f.state}` }, icon(st.icone), st.rotulo) : null,
+      ...(inProject() && f.state === 'permission'
+        ? [el('b', { class: 'sd-name' }, 'Ver o comando')]
+        : inProject()
+          ? [el('span', { class: 'mono sd-summary' }, f.summary ?? '')]
+          : [el('b', { class: 'mono sd-name', title: f.name }, shortTool(f.name)), el('span', { class: 'mono sd-summary' }, f.summary ?? '')]),
+      st && !inProject() ? el('span', { class: `mono sd-situation sd-e-${f.state}` }, icon(st.icone), st.rotulo) : null,
     );
     headData.addEventListener('click', () => {
       const open = detail.hidden;
@@ -913,6 +959,9 @@ function conversationTab(ctx, base, { head, remote = null } = {}) {
       (open ? opened : closed).add(f.id);
       (open ? closed : opened).delete(f.id);
     });
+    if (inProject() && f.state === 'permission') {
+      return el('div', { class: 'sd-tool sd-asks' }, el('p', { class: 'sd-asking' }, icon('shield'), el('b', {}, stateLabel('permission'))), headData, detail);
+    }
     return el('div', { class: `sd-tool${f.state === 'permission' ? ' sd-asks' : ''}` }, headData, detail);
   }
 

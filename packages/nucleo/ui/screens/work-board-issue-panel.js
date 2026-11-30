@@ -6,6 +6,7 @@ The styles are in `work-board-issue-panel.css` (classes `wb-panel-`). */
 
 import { el, icon } from '../dom.js';
 import { loading, errorBand } from '../states.js';
+import { trapFocus } from '../popover.js';
 import { COLUMNS, TYPE_LABELS, cardAge, formatAgo, staleBand, typeLabel } from './work-board-parts.js';
 
 const ref = (n) => `#${n}`;
@@ -22,6 +23,7 @@ export function section(name, label, heading, ...body) {
   return el('section', { class: 'wb-panel-sec', 'data-section': name, 'aria-label': label }, heading, ...body);
 }
 
+import { words } from '../words.js';
 export const heading = (text, right = null) => el('div', { class: 'wb-panel-sec-head' }, el('h3', { class: 'wb-panel-sec-title' }, text), right);
 
 /** The body is the issue's Markdown source shown as text: paragraphs and fenced blocks, never HTML. (issue 508). */
@@ -54,7 +56,7 @@ export function bodyBlocks(body) {
 function planSection(issue) {
   const steps = issue.plan?.steps ?? [];
   const right = el('span', { class: 'wb-panel-sec-note' }, icon('list-checks'), 'sub-issues Plan');
-  if (!steps.length) return section('plan', 'Plano', heading('Plano', right), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, NO_PLAN)));
+  if (!steps.length) return section('plan', 'Plano', heading('Plano', right), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, words(NO_PLAN))));
   const closed = steps.every((s) => s.state === 'CLOSED');
   const list = el(
     'ol',
@@ -74,7 +76,7 @@ function planSection(issue) {
 
 function prSection(issue) {
   const pr = issue.pullRequest;
-  if (!pr) return section('pr', 'PR', heading('PR'), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, `Nenhum PR ainda. Aparece aqui quando a sessão abrir o PR que fecha a ${ref(issue.number)}.`)));
+  if (!pr) return section('pr', 'PR', heading('PR'), el('div', { class: 'wb-panel-box' }, el('span', { class: 'wb-panel-muted' }, words(`Nenhum PR ainda. Aparece aqui quando a sessão abrir o PR que fecha a ${ref(issue.number)}.`))));
   const state = pr.state === 'MERGED' ? pill('completed', 'mergeado') : pr.state === 'CLOSED' ? pill('idle', 'fechado') : pr.isDraft ? pill('idle', 'rascunho') : null;
   const ci = pr.ci && CI[pr.ci] ? pill(CI[pr.ci][1], CI[pr.ci][0], ' wb-ci wb-gh') : null;
   const review = pr.review && REVIEW[pr.review] ? pill(REVIEW[pr.review][1], REVIEW[pr.review][0], ' wb-review wb-gh') : null;
@@ -149,7 +151,7 @@ function panelHead({ card, number, url, now, onClose, onEdit = null }) {
 }
 
 function panelShell({ card, number, url, now, onClose, onEdit = null, busy = false }, ...body) {
-  const root = el('aside', { class: 'card wb-panel', role: 'dialog', 'aria-label': `Detalhe da issue ${ref(number)}`, 'aria-busy': busy ? 'true' : null }, panelHead({ card, number, url, now, onClose, onEdit }), ...body);
+  const root = trapFocus(el('aside', { class: 'card wb-panel', role: 'dialog', 'aria-label': `Detalhe da issue ${ref(number)}`, 'aria-busy': busy ? 'true' : null }, panelHead({ card, number, url, now, onClose, onEdit }), ...body));
   root.addEventListener('keydown', (ev) => ev.key === 'Escape' && onClose?.());
   return root;
 }

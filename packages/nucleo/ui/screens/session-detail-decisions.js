@@ -9,6 +9,7 @@
 // `refresh()` também serve com a aba escondida: lê e só rotula.
 
 import { el, icon } from '../dom.js';
+import { inProject, words } from '../words.js';
 import { error } from '../states.js';
 import { toggle, searchField, loadDecisionsCss, decisionCard } from './decisions-common.js';
 
@@ -17,6 +18,8 @@ const num = (n) => NUM.format(n ?? 0);
 
 // The scope and the state filter are the API's values (English since issue 173, phase 2b).
 const SCOPE_OPTIONS = { session: 'Sessão', family: 'Família', branch: 'Branch' };
+/** #754: Projeto names the scope "Conversa" and has no "Branch". */
+const scopeLabel = (id) => words(SCOPE_OPTIONS[id] ?? id);
 
 /** A rota da leitura da aba. */
 export function tabRoute(base, { scope = 'session', state = 'all', q = '' } = {}) {
@@ -45,7 +48,7 @@ function injectionCard(i) {
         ? 'Uma sessão nova neste branch já começa sabendo das decisões vigentes.'
         : 'A injeção ainda não está ligada. Quando estiver, uma sessão nova neste branch vai começar sabendo destas decisões vigentes, com este texto:',
     ),
-    el('div', { class: 'dec-leg' }, el('span', {}, 'Escopo ', el('b', {}, SCOPE_OPTIONS[i.scope] ?? i.scope)), el('span', {}, 'Decisões ', el('b', {}, num(i.decisions))), el('span', {}, 'Custo ', el('b', {}, `~${num(i.tokens)} tokens`))),
+    el('div', { class: 'dec-leg' }, el('span', {}, 'Escopo ', el('b', {}, scopeLabel(i.scope))), el('span', {}, 'Decisões ', el('b', {}, num(i.decisions))), el('span', {}, 'Custo ', el('b', {}, `~${num(i.tokens)} tokens`))),
     el('pre', { class: 'mono dec-injection' }, i.text || 'Nenhuma decisão vigente para injetar.'),
   );
 }
@@ -67,9 +70,9 @@ function promoteCard(remote = false) {
     'section',
     { class: 'card dec-side' },
     el('div', { class: 'dec-side-ttl' }, icon('promote'), el('h3', {}, 'Promover a registro de decisão')),
-    el('p', {}, 'Gera um rascunho de registro de decisão para o repositório da sessão, com contexto, decisão, alternativas e o link para a conversa. O caminho vem do núcleo e aparece antes de gravar.'),
+    el('p', {}, words('Gera um rascunho de registro de decisão para o repositório da sessão, com contexto, decisão, alternativas e o link para a conversa. O caminho vem do núcleo e aparece antes de gravar.')),
     // Issue 243: the draft and the save are writes of this core, about a session it does not have.
-    remote ? el('p', { class: 'dec-note' }, 'Desligado nesta sessão: ela roda em outra máquina, e o registro é gravado pelo núcleo daqui.') : null,
+    remote ? el('p', { class: 'dec-note' }, words('Desligado nesta sessão: ela roda em outra máquina, e o registro é gravado pelo núcleo daqui.')) : null,
   );
 }
 
@@ -87,7 +90,7 @@ export function create(ctx, base, { head: headEl = () => null, setLabel = () => 
     const bar = el(
       'div',
       { class: 'dec-bar' },
-      toggle({ label: 'Escopo', options: [['session', 'Sessão'], ['family', 'Família'], ['branch', 'Branch']], current: filters.scope, onSwitch: (v) => ((filters.scope = v), draw()) }),
+      toggle({ label: 'Escopo', options: [['session', words('Sessão')], ['family', 'Família'], ...(inProject() ? [] : [['branch', 'Branch']])], current: filters.scope, onSwitch: (v) => ((filters.scope = v), draw()) }),
       toggle({ label: 'Estado', options: [['all', 'Todas'], ['current', 'Vigentes'], ['to_confirm', 'A confirmar']], current: filters.state, onSwitch: (v) => ((filters.state = v), draw()) }),
       searchField({ placeholder: 'Buscar nas decisões…', onSearch: (q) => ((filters.q = q), draw()) }),
     );
@@ -98,7 +101,7 @@ export function create(ctx, base, { head: headEl = () => null, setLabel = () => 
   }
 
   function nothing(r) {
-    const text = filters.q ? `Nenhuma decisão fala de "${filters.q}".` : filters.state !== 'all' ? 'Troque o filtro de estado para ver as outras.' : `Nenhuma decisão no escopo ${SCOPE_OPTIONS[filters.scope].toLowerCase()} ainda.`;
+    const text = filters.q ? `Nenhuma decisão fala de "${filters.q}".` : filters.state !== 'all' ? 'Troque o filtro de estado para ver as outras.' : `Nenhuma decisão no escopo ${scopeLabel(filters.scope).toLowerCase()} ainda.`;
     return el('div', { class: 'card dec-none' }, el('b', {}, r.total || filters.q || filters.state !== 'all' ? 'Nada com esses filtros' : 'Nenhuma decisão ainda'), el('p', {}, text));
   }
 
@@ -108,9 +111,10 @@ export function create(ctx, base, { head: headEl = () => null, setLabel = () => 
     const now = Date.now();
     // A remote session's decisions come from the remote (issue 243): only read here, never confirmed,
     // dismissed or promoted by this core.
-    const readOnly = remote ? 'Esta sessão roda em outra máquina: daqui as decisões só se leem.' : null;
+    const readOnly = remote ? words('Esta sessão roda em outra máquina: daqui as decisões só se leem.') : null;
     list.replaceChildren(...(r.items.length ? r.items.map((d) => decisionCard(d, { session, onChange: draw, now, readOnly, machine: remote?.id ?? null })) : [nothing(r)]));
-    side.replaceChildren(injectionCard(r.injection), mcpCard(r.mcp), promoteCard(Boolean(remote)));
+    // #754: the injection and MCP cards speak of tokens, branch and a tool call, so Projeto leaves it out.
+    side.replaceChildren(...(inProject() ? [] : [injectionCard(r.injection), mcpCard(r.mcp)]), promoteCard(Boolean(remote)));
     target?.replaceChildren(bar, grid);
   }
 

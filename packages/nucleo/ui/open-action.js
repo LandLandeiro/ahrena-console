@@ -22,6 +22,7 @@
 import { el, icon } from './dom.js';
 import { write as defaultWrite } from './api.js';
 import { setBusy } from './button-action.js';
+import { words } from './words.js';
 
 /** How long a success stays beside the button. */
 export const SUCCESS_MS = 4000;
@@ -29,7 +30,7 @@ export const SUCCESS_MS = 4000;
 const OPENED_TEXT = { desktop: 'Aberta no Claude Desktop', terminal: 'Aberta no terminal', focused: 'Terminal à frente' };
 
 /** The text of a success, by the route's `opened`. */
-export const openedText = (opened) => OPENED_TEXT[opened] ?? 'Aberta';
+export const openedText = (opened) => words(OPENED_TEXT[opened] ?? 'Aberta');
 
 /** The write route of a session's open. */
 export const openRoute = (id) => `/api/sessions/${encodeURIComponent(id)}/open`;
@@ -41,23 +42,23 @@ export const openRoute = (id) => `/api/sessions/${encodeURIComponent(id)}/open`;
 export function describeOpenAction(open, { machine = null } = {}) {
   switch (open?.target) {
     case 'desktop':
-      return { target: 'desktop', label: 'Abrir no Claude Desktop', icon: 'monitor', external: true, title: 'Abre a conversa no Claude Desktop', disabled: false, where: null };
+      return { target: 'desktop', label: words('Abrir no Claude Desktop'), icon: 'monitor', external: true, title: 'Abre a conversa no Claude Desktop', disabled: false, where: null };
     case 'terminal':
-      return { target: 'terminal', label: 'Abrir no terminal', icon: 'terminal', external: true, title: 'Abre o terminal padrão e roda claude --resume na pasta da sessão', disabled: false, where: null };
+      return { target: 'terminal', label: words('Abrir no terminal'), icon: 'terminal', external: true, title: words('Abre o terminal padrão e roda claude --resume na pasta da sessão'), disabled: false, where: null };
     case 'terminal-live':
-      return { target: 'terminal-live', label: 'Ir para o terminal', icon: 'square-terminal', external: false, title: 'Já roda num terminal; traz a janela à frente', disabled: false, where: null };
+      return { target: 'terminal-live', label: words('Ir para o terminal'), icon: 'square-terminal', external: false, title: 'Já roda num terminal; traz a janela à frente', disabled: false, where: null };
     case 'remote': {
       const name = typeof machine === 'string' && machine ? machine : null;
       return {
         target: 'remote',
-        label: 'Abrir no terminal',
+        label: words('Abrir no terminal'),
         icon: 'terminal',
         external: false,
-        title: name ? `A sessão roda em ${name}` : 'A sessão roda em outra máquina',
+        title: words(name ? `A sessão roda em ${name}` : 'A sessão roda em outra máquina'),
         disabled: true,
         where: name ? `roda em ${name}` : 'roda em outra máquina',
         // The wall foot has no room for both: the button itself says where (C71).
-        smallLabel: name ? `Roda em ${name}` : 'Roda em outra máquina',
+        smallLabel: words(name ? `Roda em ${name}` : 'Roda em outra máquina'),
       };
     }
     default:
@@ -74,7 +75,7 @@ export function openSession(id, { write = defaultWrite } = {}) {
 export function stateOfAnswer(answer, failure = null) {
   if (failure) {
     const command = typeof failure.body?.command === 'string' && failure.body.command ? failure.body.command : null;
-    return { kind: 'fail', text: failure.message || 'Não deu para abrir a sessão.', command };
+    return { kind: 'fail', text: failure.message || words('Não deu para abrir a sessão.'), command };
   }
   return { kind: 'ok', text: openedText(answer?.opened) };
 }
@@ -126,8 +127,11 @@ function setState(id, st) {
 /**
  * The action for one session (`{ id, open }`), or `null` when there is nothing to open.
  * `size`: 'full' | 'small' | 'icon'. `write` swaps the transport (tests, the screen's `ctx.write`).
+ * `label` replaces the text of the button and `primary` draws it with the primary fill (ADR-0028); a
+ * session of another machine keeps its own text and its outline, since it never opens from here. `reveal` scrolls the notice into view when the open fails and the button is on screen (ADR-0028). `primary` is also the
+ * 32px button of the kit (`md`) in every size, the remote one included; the screen never sets a button's height.
  */
-export function openAction(session, { size = 'full', write = defaultWrite, machine = null, className = null, successMs = SUCCESS_MS, failMs = FAIL_MS } = {}) {
+export function openAction(session, { size = 'full', write = defaultWrite, machine = null, className = null, successMs = SUCCESS_MS, failMs = FAIL_MS, label: customLabel = null, primary = false, reveal = false } = {}) {
   // Issue 243: a session of another machine never POSTs to this core, whatever its `open` says.
   const remote = typeof session?.machine?.id === 'string' && session.machine.id !== '' && session.machine.id !== 'local';
   const d = describeOpenAction(remote && session?.open ? { target: 'remote', command: null } : session?.open, { machine });
@@ -137,7 +141,8 @@ export function openAction(session, { size = 'full', write = defaultWrite, machi
   // local one of the same id. The write still goes by the session id (only local sessions open).
   const key = remote ? `${session.machine.id}:${id}` : id;
   const compact = size === 'icon';
-  const label = size === 'small' && d.smallLabel ? d.smallLabel : d.label;
+  const label = size === 'small' && d.smallLabel ? d.smallLabel : typeof customLabel === 'string' && customLabel && !d.disabled ? customLabel : d.label;
+  const filled = primary === true && !d.disabled;
   // Where the button cannot say "roda em…" beside it (wall foot, icon), the server icon says it.
   const iconName = d.target === 'remote' && size !== 'full' ? 'server' : d.icon;
 
@@ -145,15 +150,15 @@ export function openAction(session, { size = 'full', write = defaultWrite, machi
     ? el('button', { type: 'button', class: 'open-icon', title: d.title, 'aria-label': d.disabled ? d.title : d.label, 'data-open-target': d.target }, icon(iconName))
     : el(
         'button',
-        { type: 'button', class: `btn outline ${size === 'full' ? 'md' : 'sm'} open-button`, title: d.title, 'data-open-target': d.target },
+        { type: 'button', class: `btn ${filled ? 'primary' : 'outline'} ${size === 'full' || primary === true ? 'md' : 'sm'} open-button`, title: d.title, 'data-open-target': d.target },
         icon(iconName),
-        label,
+        el('span', { class: 'open-label' }, label),
         size === 'full' && d.external ? icon('external') : null,
       );
   // aria-disabled keeps the title readable on hover; the click does nothing.
   if (d.disabled) button.setAttribute('aria-disabled', 'true');
   const why = size === 'full' && d.where ? el('span', { class: 'open-why' }, icon('server'), d.where) : null;
-  const status = openStatusView(key, button, { iconOnly: compact || size === 'small', closable: compact, restoreDisabled: d.disabled });
+  const status = openStatusView(key, button, { iconOnly: compact || size === 'small', closable: compact, restoreDisabled: d.disabled, reveal });
   const root = el('span', { class: `open-action open-size-${size}${className ? ` ${className}` : ''}`, 'data-open-target': d.target }, button, why, status);
   // Nothing inside the action reaches the card or the row around it.
   root.addEventListener('click', (ev) => ev.stopPropagation?.());
@@ -196,9 +201,10 @@ export async function requestOpen(key, id, { write = defaultWrite, successMs = S
  * The state of a session's open beside the `button` that asks for it (issue 532): the `open-status` node that says
  * "Abrindo…", the success or the failure with "Copiar comando", and keeps `button` aria-busy while the open is in flight.
  * It follows the state of `key` across redraws, as the action of `openAction` does; `iconOnly` makes the copy a bare icon,
- * `closable` adds "Fechar", and `restoreDisabled` keeps a button that never opens aria-disabled.
+ * `closable` adds "Fechar", `restoreDisabled` keeps a button that never opens aria-disabled and `reveal` scrolls the notice into view
+ * (the least scroll) when the open fails, the page already shows it and the button is on screen (ADR-0028).
  */
-export function openStatusView(key, button, { iconOnly = false, closable = false, restoreDisabled = false } = {}) {
+export function openStatusView(key, button, { iconOnly = false, closable = false, restoreDisabled = false, reveal = false } = {}) {
   const status = el('span', { class: 'open-status', role: 'status', 'aria-live': 'polite' });
   let timer = null;
 
@@ -220,6 +226,7 @@ export function openStatusView(key, button, { iconOnly = false, closable = false
     const copy = st.kind === 'fail' && st.command ? copyButton(st.command, iconOnly) : null;
     const close = st.kind === 'fail' && closable ? closeButton(() => setState(key, null)) : null;
     status.replaceChildren(...[msg, copy, close].filter(Boolean));
+    if (reveal && st.kind === 'fail' && status.isConnected === true && onScreen(button)) status.scrollIntoView?.({ block: 'nearest' });
     if (st.until !== null) {
       timer = setTimeout(draw, Math.max(0, st.until - Date.now()));
       // In node (the tests) a pending fade does not hold the process open; browsers return a number.
@@ -237,6 +244,15 @@ export function openStatusView(key, button, { iconOnly = false, closable = false
   views.get(key).add(draw);
   draw();
   return status;
+}
+
+/** Whether `node` is at least partly inside the viewport now; a DOM without geometry counts as inside (ADR-0028). */
+function onScreen(node) {
+  const r = node.getBoundingClientRect?.();
+  if (!r) return true;
+  const h = globalThis.innerHeight ?? globalThis.document?.documentElement?.clientHeight;
+  const w = globalThis.innerWidth ?? globalThis.document?.documentElement?.clientWidth;
+  return r.bottom > 0 && r.right > 0 && (typeof h !== 'number' || r.top < h) && (typeof w !== 'number' || r.left < w);
 }
 
 /** "Fechar": the icon's failure popover goes away. */
