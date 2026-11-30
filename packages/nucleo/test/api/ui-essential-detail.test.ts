@@ -137,9 +137,9 @@ describe('#754 Detalhe in Essencial', () => {
     assert.match(texto(top), /Migração do esquema de pedidos/);
     assert.match(texto(top), /Precisa de você/);
     assert.match(texto(top), /Pede permissão/);
-    // #754: the card of use beside the conversation keeps what was spent and drops the model and the branch.
-    const usage = one(area, '.sd-usage');
-    assert.doesNotMatch(usage ? texto(usage) : '', /Opus|feat\/58|Branch|Modelo/);
+    // #754: the card of use beside the conversation is not drawn: the cost is for Uso e custo, and the model and the branch are the process.
+    assert.equal(one(area, '.sd-usage'), null);
+    assert.doesNotMatch(texto(area), /Gasto até agora|US\$/);
   });
 
   test('the tabs are Agentes, Conversa and Decisões; the tab of an old link falls to the default one', async () => {

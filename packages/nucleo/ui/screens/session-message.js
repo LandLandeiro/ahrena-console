@@ -96,9 +96,7 @@ export function entrypointLabel(entrypoint) {
 }
 
 /** "no Claude Desktop", "no terminal": where a permission is answered. */
-function whereToAnswer(entrypoint) {
-  // #754: in Projeto the place is just "no Claude", whichever the process runs in.
-  if (inProject()) return 'no Claude';
+export function whereToAnswer(entrypoint) {
   return entrypoint === 'claude-desktop' ? 'no Claude Desktop' : entrypoint === 'cli' ? 'no terminal' : 'na sessão';
 }
 

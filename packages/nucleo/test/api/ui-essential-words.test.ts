@@ -14,6 +14,8 @@ const sections = await import('../../ui/wall-sections.js');
 const filter = await import('../../ui/machine-filter.js');
 // @ts-expect-error: idem
 const screens = await import('../../ui/screens.js');
+// @ts-expect-error: idem
+const message = await import('../../ui/screens/session-message.js');
 
 const essential = () => labels.setStateLabelMode('project');
 afterEach(() => labels.setStateLabelMode('dev'));
@@ -27,6 +29,14 @@ function inBoth<T>(read: () => T): [T, T] {
 }
 
 describe('#754 the same words in both modes', () => {
+  test('where a permission is answered is named the same: Claude Desktop, the terminal, or the session', () => {
+    for (const [entrypoint, text] of [['claude-desktop', 'no Claude Desktop'], ['cli', 'no terminal'], [undefined, 'na sessão']] as const) {
+      const [full, short] = inBoth(() => message.whereToAnswer(entrypoint));
+      assert.equal(full, text);
+      assert.equal(short, text);
+    }
+  });
+
   test('the open action names its destination the same', () => {
     for (const target of ['desktop', 'terminal', 'terminal-live']) {
       const [full, short] = inBoth(() => open.describeOpenAction({ target }));

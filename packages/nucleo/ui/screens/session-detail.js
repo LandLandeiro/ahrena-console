@@ -677,11 +677,12 @@ function planCard(t) {
 
 /** #759: The numbers of use beside the conversation, only the ones the screen reads: what was spent, the model and the branch. */
 function usageCard(c) {
+  // #754: Essencial draws no card of use: what was spent is in Uso e custo, and the model and the branch are the process.
+  if (inProject()) return null;
   const rows = [
     c.cost ? ['Gasto até agora', usd(c.cost.usd), false] : null,
-    // #754: Projeto keeps what was spent; the model and the branch are the process.
-    c.session.model && !inProject() ? ['Modelo', modelName(c.session.model), false] : null,
-    c.branch && !inProject() ? ['Branch', c.branch, true] : null,
+    c.session.model ? ['Modelo', modelName(c.session.model), false] : null,
+    c.branch ? ['Branch', c.branch, true] : null,
   ].filter(Boolean);
   if (!rows.length) return null;
   return el('dl', { class: 'card sd-usage' }, ...rows.map(([name, value, code]) => el('div', { class: 'sd-kv' }, el('dt', {}, name), el('dd', { class: code ? 'mono' : '' }, value))));
