@@ -411,7 +411,7 @@ function chainNode(card, chainMode) {
 function reasonNode(blocked) {
   if (!blocked) return null;
   const fromGithub = blocked.reason !== 'needs-you';
-  return el('div', { class: `wb-reason wb-reason-${blocked.reason}${fromGithub ? ' wb-gh' : ''}` }, icon(REASON_ICONS[blocked.reason] ?? 'alert'), el('span', {}, blocked.label));
+  return el('div', { class: `wb-reason wb-reason-${blocked.reason}${fromGithub ? ' wb-gh' : ''}` }, icon(REASON_ICONS[blocked.reason] ?? 'alert'), el('span', {}, inProject() && blocked.reason === 'ci-failed' ? BLOCKED_LABELS['ci-failed'] : words(blocked.label)));
 }
 
 const srOnly = (text) => el('span', { class: 'wb-sr-only' }, text);
@@ -585,9 +585,12 @@ export function parentCard(card, { primaryRepo = null, now = Date.now(), onDrill
   );
 }
 
+// ADR-0028: in Projeto the criterion is ours by column id, and the text the core sent (its Dev words) is ignored.
+const criterionOf = (c) => (inProject() ? (COLUMNS.find((k) => k.id === c.id)?.criterion ?? words(c.criterion)) : c.criterion);
+
 function countLabel(count) {
   if (count === '…') return 'carregando';
-  if (/^\d+$/.test(count)) return plural(Number(count), 'issue', 'issues');
+  if (/^\d+$/.test(count)) return (inProject() ? plural(Number(count), 'item', 'itens') : plural(Number(count), 'issue', 'issues'));
   return 'sem dado';
 }
 
@@ -662,7 +665,7 @@ export function boardColumns({
         el('span', { class: 'wb-count', 'aria-hidden': 'true' }, count),
         srOnly(`: ${countLabel(count)}`),
       ),
-      el('p', { class: 'wb-criterion' }, c.criterion),
+      el('p', { class: 'wb-criterion' }, criterionOf(c)),
       mode === 'cards' && !parents && c.id === 'queued' && queueAvailable ? queueLimit(queue) : null,
       windowNote,
       body,
