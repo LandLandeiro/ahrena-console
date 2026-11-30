@@ -20,6 +20,8 @@ export const PROJECT_PHRASES = Object.freeze({
   'PR aberto': boardColumnLabel('review'),
   'PR mergeado': 'Aceito',
   ADR: 'Decisão técnica',
+  ADRs: 'Decisões técnicas',
+  PDRs: 'Decisões de produto',
   PDR: 'Decisão de produto',
   'Nas sessões': 'Nas conversas',
   'Das sessões': 'Decisões nas conversas',

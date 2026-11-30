@@ -3,6 +3,7 @@
 // (src/api/decisions-ui.ts); Confirmar, Descartar e Promover escrevem por `escrever()` (api.js).
 
 import { header, el, icon } from '../dom.js';
+import { inProject, words } from '../words.js';
 import { loading, error, errorBand, empty } from '../states.js';
 import { toggle, searchField, loadDecisionsCss, decisionCard } from './decisions-common.js';
 
@@ -30,15 +31,15 @@ function number({ label, value, detail, icon: name, color }) {
 
 export async function mount(area, ctx) {
   loadDecisionsCss();
-  const filters = { groupBy: 'branch', state: 'all', q: '', group: null };
+  const filters = { groupBy: inProject() ? 'session' : 'branch', state: 'all', q: '', group: null };
 
   const refresh = el('button', { type: 'button', class: 'btn', onClick: () => draw() }, icon('refresh'), 'Atualizar');
   const head = header({
     icon: 'decision',
     title: 'Decisões',
-    sub: 'O que você e os agentes decidiram, em todas as sessões',
+    sub: words('O que você e os agentes decidiram, em todas as sessões'),
     actions: [
-      toggle({ label: 'Agrupar por', options: [['session', 'Sessão'], ['family', 'Família'], ['branch', 'Branch']], current: filters.groupBy, onSwitch: (v) => ((filters.groupBy = v), (filters.group = null), draw()) }),
+      toggle({ label: 'Agrupar por', options: [['session', words('Sessão')], ['family', 'Família'], ...(inProject() ? [] : [['branch', 'Branch']])], current: filters.groupBy, onSwitch: (v) => ((filters.groupBy = v), (filters.group = null), draw()) }),
       refresh,
     ],
   });
@@ -75,7 +76,7 @@ export async function mount(area, ctx) {
   function drawData(r) {
     const c = r.counts;
     numbers.replaceChildren(
-      number({ label: 'Vigentes', value: c.current, detail: `em ${num(c.branches)} ${c.branches === 1 ? 'branch' : 'branches'}`, icon: 'ok', color: 'completed' }),
+      number({ label: 'Vigentes', value: c.current, detail: inProject() ? '' : `em ${num(c.branches)} ${c.branches === 1 ? 'branch' : 'branches'}`, icon: 'ok', color: 'completed' }),
       number({ label: 'A confirmar', value: c.toConfirm, detail: 'sugeridas pelo agente', icon: 'suggested', color: 'waiting' }),
       number({ label: 'Substituídas', value: c.superseded30d, detail: 'nos últimos 30 dias', icon: 'repeat', color: 'muted' }),
       number({ label: 'Promovidas', value: c.promoted, detail: 'viraram registro de decisão no repositório', icon: 'promote', color: 'accent' }),
