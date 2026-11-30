@@ -2,9 +2,13 @@ import { el, header, icon } from '../dom.js';
 import { errorBand } from '../states.js';
 import { queueLimit } from './work-board-queue.js';
 import { boardColumnLabel } from '../state-labels.js';
+import { inProject, words } from '../words.js';
+
+/** ADR-0028: an object whose values are read through `words` when they are read, so a switch of mode changes them with no new import. */
+const live = (entries) => Object.defineProperties({}, Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, { enumerable: true, get: () => words(v) }])));
 
 /** The six columns of the work board (issue 465), for the states with no payload. The names are state-labels.js's (ADR-0028), read when drawn; the payload `label` is ignored. */
-const column = (id, criterion) => ({ id, get label() { return boardColumnLabel(id); }, criterion });
+const column = (id, criterion) => ({ id, get label() { return boardColumnLabel(id); }, get criterion() { return words(criterion); } });
 export const COLUMNS = [
   column('planning', 'Aberta, sem sessão de execução e fora da fila'),
   column('queued', 'Planejada e posta na fila; espera vaga'),
@@ -15,27 +19,30 @@ export const COLUMNS = [
 ];
 
 /** The reasons of Bloqueado in lower case, as the parent card lists them (issue 465). */
-export const BLOCKED_LABELS = {
+export const BLOCKED_LABELS = live({
   'needs-you': 'precisa de você',
   'review-rounds': 'mudança pedida depois de 3 rodadas',
   'ci-failed': 'CI falhou',
-};
+});
 
 /** The four levels of WORK_LEVELS on screen (issue 466). */
-export const LEVEL_LABELS = { initiative: 'Iniciativa', epic: 'Épico/Milestone', item: 'Item', plan: 'Plano de execução' };
+export const LEVEL_LABELS = live({ initiative: 'Iniciativa', epic: 'Épico/Milestone', item: 'Item', plan: 'Plano de execução' });
 
 /** The type slugs on screen (issue 465). */
-export const TYPE_LABELS = { story: 'História', task: 'Tarefa técnica', spike: 'Spike', bug: 'Bug', epic: 'Épico', initiative: 'Iniciativa', plan: 'Plano' };
+export const TYPE_LABELS = live({ story: 'História', task: 'Tarefa técnica', spike: 'Spike', bug: 'Bug', epic: 'Épico', initiative: 'Iniciativa', plan: 'Plano' });
 
 /** The six filters, in the order of the bar, with the English URL param (issue 466). */
 export const FILTER_FIELDS = [
   { param: 'initiative', label: 'Iniciativa', all: 'Todas', article: 'a iniciativa' },
   { param: 'epic', label: 'Épico/Milestone', all: 'Todos', article: 'o épico' },
   { param: 'type', label: 'Tipo', all: 'Todos', article: 'o tipo' },
-  { param: 'label', label: 'Label', all: 'Todas', article: 'a label' },
-  { param: 'repo', label: 'Repositório', all: 'Todos', article: 'o repositório' },
+  { param: 'label', label: 'Label', all: 'Todas', article: 'a label', dev: true },
+  { param: 'repo', label: 'Repositório', all: 'Todos', article: 'o repositório', dev: true },
   { param: 'status', label: 'Status do Project', all: 'Todos', article: 'o Status' },
-];
+].map((f) => Object.defineProperties({ ...f }, { label: { enumerable: true, get: () => words(f.label) }, article: { enumerable: true, get: () => words(f.article) } }));
+
+/** ADR-0028: Projeto leaves out the Label and Repositório filters (`dev`); the one that is set in the address still shows as a chip to clear. */
+const shownFilters = () => FILTER_FIELDS.filter((f) => !(f.dev && inProject()));
 
 /** The two filters of issue 610, before the six: the organization and the Project (`owner/number`), with the English URL param. */
 export const ORIGIN_FIELDS = [
@@ -49,7 +56,7 @@ export const MAX_WARNING_BANDS = 3;
 /** Where the person switches the GitHub Project: the project kanban's "Trocar de Project" (issue 465). */
 export const SWITCH_PROJECT_HREF = '/ui/project';
 
-const PATH_LABELS = { initiative: 'Iniciativa', epic: 'Épico' };
+const PATH_LABELS = live({ initiative: 'Iniciativa', epic: 'Épico' });
 const REASON_ICONS = { 'needs-you': 'hand', 'review-rounds': 'repeat', 'ci-failed': 'error' };
 const CI = { ok: ['CI ✓', 'completed'], failed: ['CI ✕', 'error'], running: ['CI …', 'waiting'] };
 const REVIEW = { approved: ['aprovado', 'completed'], 'changes-requested': ['ajustes', 'error'], pending: ['review', 'waiting'] };
@@ -97,7 +104,7 @@ export function readLabel({ fetchedAt, now, reading = false }) {
 
 /** The card's type on screen; an unknown type keeps GitHub's name. */
 export function typeLabel(card) {
-  return TYPE_LABELS[card?.type] ?? card?.typeName ?? 'Issue';
+  return TYPE_LABELS[card?.type] ?? card?.typeName ?? words('Issue');
 }
 
 /** Time in the column (issue 465); in Concluído since the merge or the close: "mergeada há 2 d". */
@@ -295,7 +302,7 @@ export function workBoardHeader({ project = null, organizations = null, githubDo
 }
 
 /** The level switch above the filters and the path on the right (issue 466). */
-export function levelSwitch({ levels = Object.keys(LEVEL_LABELS), level = 'item', path = [], disabled = false, onLevelChange = null, onPathSelect = null } = {}) {
+export function levelSwitch({ levels = Object.keys(LEVEL_LABELS).filter((l) => !(l === 'plan' && inProject())), level = 'item', path = [], disabled = false, onLevelChange = null, onPathSelect = null } = {}) {
   const group = el(
     'div',
     { class: 'wb-levels', role: 'group', 'aria-label': 'Nível' },
@@ -360,7 +367,7 @@ export function filterBar({ filters = {}, options = {}, organizations = [], orig
   const ctl = { disabled, onFilterChange };
   const fields = [
     ...(origin ? originFields(filters, options, organizations, ctl) : []),
-    ...FILTER_FIELDS.map((f) => filterSelect(f, choicesFor(f.param, options, filters?.[f.param]), { ...ctl, current: filters?.[f.param] })),
+    ...shownFilters().map((f) => filterSelect(f, choicesFor(f.param, options, filters?.[f.param]), { ...ctl, current: filters?.[f.param] })),
   ];
   const chips = filterChips(filters, options);
   const chipRow = chips.length

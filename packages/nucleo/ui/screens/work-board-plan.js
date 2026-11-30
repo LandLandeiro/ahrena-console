@@ -6,6 +6,7 @@ confirmation is open, calls POST /api/work/plan and hands the answer back. The s
 `work-board-issue-panel.css` (classes `wb-plan-`). */
 
 import { el, icon } from '../dom.js';
+import { inProject, words } from '../words.js';
 import { OPEN_IN_KEY, OPEN_TARGETS, destinationLabel, popoverContext, popoverFooter, popoverShell, segmented } from '../popover.js';
 
 /** The types "Planejar" is offered for: epics, initiatives and plan steps are planned elsewhere or not at all. */
@@ -93,6 +94,8 @@ export function planConfirm({ repo, number, replan = false, target = 'desktop', 
  */
 export function missingFolder({ repo, title = FOLDER_TITLE, message = null, command = null, copy = null, trigger = null, onClose = null }) {
   const text = message ?? `O Console não achou ${repo} em nenhuma pasta deste Mac. Clone e tente de novo; o card fica onde estava.`;
+  // ADR-0028: Projeto names the problem and leaves the shell command out; the person who clones has it from whoever set the machine up.
+  const shown = inProject() ? null : command;
   const write = copy ?? ((value) => navigator.clipboard.writeText(value));
   const onCopy = async (ev) => {
     const button = ev.currentTarget;
@@ -110,10 +113,10 @@ export function missingFolder({ repo, title = FOLDER_TITLE, message = null, comm
     kind: 'folder',
     trigger,
     onDismiss: () => onClose?.(),
-    content: [el('p', { class: 'pop-note' }, text), command ? el('pre', { class: 'pop-code', role: 'note', 'aria-label': 'Comando' }, command) : null].filter(Boolean),
+    content: [el('p', { class: 'pop-note' }, text), shown ? el('pre', { class: 'pop-code', role: 'note', 'aria-label': 'Comando' }, command) : null].filter(Boolean),
     footer: popoverFooter({
       cancel: { label: 'Fechar', action: 'close', onClick: () => onClose?.() },
-      primary: command ? { label: 'Copiar comando', icon: 'copy', action: 'copy', onClick: onCopy } : null,
+      primary: shown ? { label: 'Copiar comando', icon: 'copy', action: 'copy', onClick: onCopy } : null,
     }),
   });
 }
