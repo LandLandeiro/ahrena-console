@@ -35,11 +35,11 @@ export const FILTER_FIELDS = [
   { param: 'epic', label: 'Épico/Milestone', all: 'Todos', article: 'o épico' },
   { param: 'type', label: 'Tipo', all: 'Todos', article: 'o tipo' },
   { param: 'label', label: 'Label', all: 'Todas', article: 'a label', dev: true },
-  { param: 'repo', label: 'Repositório', all: 'Todos', article: 'o repositório', dev: true },
+  { param: 'repo', label: 'Repositório', all: 'Todos', article: 'o repositório' },
   { param: 'status', label: 'Status do Project', all: 'Todos', article: 'o Status' },
 ];
 
-/** ADR-0028: Essencial leaves out the Label and Repositório filters (`dev`); the one that is set in the address still shows as a chip to clear. */
+/** ADR-0028: Essencial leaves out the Label filter (`dev`) and keeps Repositório; the one that is set in the address still shows as a chip to clear. */
 const shownFilters = () => FILTER_FIELDS.filter((f) => !(f.dev && inProject()));
 
 /** The two filters of issue 610, before the six: the organization and the Project (`owner/number`), with the English URL param. */

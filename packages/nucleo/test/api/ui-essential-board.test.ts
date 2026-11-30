@@ -1,5 +1,5 @@
 // #754: the Quadro do trabalho in Essencial says the same words as in Completo (Issue, Épico/Milestone, Spike, Label, Executar plano, the core's criteria)
-// and only hides: no "Plano de execução" level, no Label or Repositório filter, no mono command in the pop-up. "Reconectar" still opens Conexões.
+// and only hides: no "Plano de execução" level, no Label filter (the Repositório one stays), no mono command in the pop-up. "Reconectar" still opens Conexões.
 // Synthetic data only.
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
@@ -38,14 +38,15 @@ describe('#754 Quadro in Essencial', () => {
     assert.deepEqual(all(parts.levelSwitch({}), '[data-level]').map((b) => texto(b)), ['Iniciativa', 'Épico/Milestone', 'Item']);
   });
 
-  test('the filters have no Label and no Repositório, and keep the words of Completo', () => {
+  test('the filters have no Label but keep Repositório, and keep the words of Completo', () => {
     mode('dev');
     const full = texto(parts.filterBar({}));
     assert.match(full, /Label/);
     assert.match(full, /Repositório/);
     mode('project');
     const text = texto(parts.filterBar({}));
-    assert.doesNotMatch(text, /Label|Repositório|Etiqueta|Etapa/);
+    assert.doesNotMatch(text, /Label|Etiqueta|Etapa/);
+    assert.match(text, /Repositório/);
     assert.match(text, /Épico\/Milestone/);
     assert.match(text, /Status do Project/);
   });

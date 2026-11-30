@@ -22,6 +22,8 @@ const sessions = await import('../../ui/screens/sessions.js');
 // @ts-expect-error: idem
 const { setAppMode } = await import('../../ui/mode.js');
 // @ts-expect-error: idem
+const { tabsFor } = await import('../../ui/screens.js');
+// @ts-expect-error: idem
 const { resetMachineChoice } = await import('../../ui/machine-filter.js');
 
 const mode = (value: 'dev' | 'project') => setAppMode(value, { root: new ElementoFalso('html'), storage: { getItem: () => null, setItem: () => {} }, persist: false });
@@ -93,6 +95,20 @@ describe('#754 Sessões in Completo stays as it is', () => {
     assert.match(texto(o.area), /Nova sessão/);
     assert.match(texto(o.area), /11111111/);
     assert.match(texto(o.area), /rodando ·/);
+  });
+});
+
+describe('#754 the tab row of Sessões', () => {
+  const labels = (m: 'dev' | 'project') => tabsFor('sessions', m).tabs.map((t: { label: string }) => t.label);
+
+  test('Eventos is a tab of Completo only, through the `mode` of the tab set', () => {
+    assert.ok(labels('dev').includes('Eventos'));
+    assert.equal(labels('project').includes('Eventos'), false);
+    assert.deepEqual(labels('project'), ['Sessões', 'Encerradas', 'Por estado']);
+  });
+
+  test('a person who is on Eventos keeps the tab under their feet', () => {
+    assert.ok(tabsFor('feed', 'project').tabs.some((t: { label: string; current: boolean }) => t.label === 'Eventos' && t.current));
   });
 });
 
